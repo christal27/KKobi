@@ -23,7 +23,9 @@ main{position:relative;min-height:0}
 .slide{position:absolute;inset:0;display:none;flex-direction:column;gap:clamp(8px,1.4vh,16px);padding:clamp(8px,1.6vh,22px) max(3vw,14px) 14px;overflow-y:auto}
 .slide.on{display:flex}
 h1,h2{margin:0;align-self:flex-start;display:inline-flex;align-items:center;gap:14px;line-height:1.15;color:var(--ink);background:#fff;border:5px solid var(--out);border-radius:999px;padding:4px 30px}
-h1{align-self:center;font-size:clamp(40px,6vw,84px);padding:6px 44px}
+h1{align-self:center;font-size:clamp(44px,6.5vw,92px);padding:8px 60px;background:radial-gradient(circle at 50% 25%,#FFE680,#FFB800 80%);border-width:6px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.14),0 10px 0 var(--out);position:relative;isolation:isolate}
+h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;border-radius:50%;background:rgba(255,255,255,.55);transform:rotate(-6deg);z-index:-1}
+h2{box-shadow:0 6px 0 var(--out)}
 h2{font-size:clamp(26px,3vw,44px)}
 .lead{margin:0;font-size:clamp(20px,2.3vw,32px);text-align:center;color:#fff}
 .say:empty{visibility:hidden}
@@ -35,6 +37,17 @@ h2{font-size:clamp(26px,3vw,44px)}
 #svPlay{inset:2px!important;width:calc(100% - 4px)!important;height:calc(100% - 4px)!important}
 #svPlay g.pick{filter:drop-shadow(0 0 8px #FFB800)}
 .ctrl.col{flex-direction:column;align-items:stretch;gap:12px}.ctrl.col .btn{font-size:clamp(16px,1.6vw,22px);padding:6px 10px}
+.ask2{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:center}
+.slide>.ctrl.top{position:absolute;right:max(3vw,14px);top:clamp(8px,1.6vh,22px);padding:0}
+.slide>.ctrl.top .btn{min-height:52px;font-size:clamp(17px,1.8vw,24px)}
+.ask2[hidden]{display:none}
+.ask2 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.ask2 b{color:#fff;font-size:clamp(18px,1.9vw,26px);background:var(--ink);border-radius:999px;padding:4px 18px}
+.ask2 .btn{padding:4px 18px;min-height:54px}.ask2 .num{min-width:60px;padding:4px 12px}
+.ask2 .btn.sel{outline:6px solid #fff;outline-offset:2px;transform:scale(1.06)}
+.ask2 .btn.off{opacity:.4}
+.ask2 [hidden]{display:none}
+#svGame{touch-action:none;inset:2px!important;width:calc(100% - 4px)!important;height:calc(100% - 4px)!important}
 .ctrl{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding-bottom:6px}
 .btn{position:relative;border:4px solid var(--out);border-radius:999px;padding:6px 26px;min-height:58px;font-size:clamp(19px,2vw,27px);color:#fff;
   background:radial-gradient(circle at 50% 25%,var(--a,#8FC7FF),var(--b,#2A7DE1) 80%);
@@ -98,7 +111,6 @@ footer .btn{min-height:54px;padding:4px 24px}
 </head>
 <body>
 <header>
-  <div class="brand">해솔2반 컬링 교실</div>
   <nav id="tabs" aria-label="화면 고르기"></nav>
 </header>
 
@@ -129,7 +141,7 @@ footer .btn{min-height:54px;padding:4px 24px}
           <li><b>3</b>돌을 다 보내면 한 판 끝!</li>
           <li><b>4</b>가운데에서 가까운 돌부터 세어 점수를 매겨요</li>
         </ol>
-        <div class="ctrl col"><button class="btn y" id="playCount" hidden>점수 세기 ▶</button><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>점수 퀴즈 ▶</button></div>
+        <div class="ctrl col"><button class="btn y" id="playCount" hidden>점수 세기 ▶</button><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>컬링 게임 ▶</button></div>
       </div>
       <div class="col">
         <div class="say" id="sayPlay"></div>
@@ -138,15 +150,18 @@ footer .btn{min-height:54px;padding:4px 24px}
     </div>
   </section>
 
-  <section class="slide" data-name="점수 퀴즈">
-    <h2>점수 퀴즈 <span class="tag" id="qNum"></span></h2>
-    <div class="say" id="sayQuiz"></div>
-    <div class="stage"><svg id="svQuiz" role="img" aria-label="점수 퀴즈 과녁"></svg></div>
-    <div class="ctrl">
-      <button class="btn alt" id="qPrev">◀ 앞 문제</button>
-      <button class="btn y" id="qAns">정답 보기</button>
-      <button class="btn alt" id="qNext">다음 문제 ▶</button>
+  <section class="slide" data-name="컬링 게임">
+    <h2>컬링 게임</h2>
+    <div class="say" id="sayGame"></div>
+    <div class="stage"><svg id="svGame" role="img" aria-label="돌을 당겨서 보내는 컬링 게임"></svg></div>
+    <div class="ask2" id="gAsk" hidden>
+      <div class="row"><b>누가 이겼어요?</b>
+        <button class="btn r" data-w="r">빨강 팀</button><button class="btn y" data-w="y">노랑 팀</button><button class="btn alt" data-w="0">아무도 없어요</button></div>
+      <div class="row" id="gNumRow"><b>몇 점?</b>
+        <button class="btn alt num" data-n="1">1</button><button class="btn alt num" data-n="2">2</button><button class="btn alt num" data-n="3">3</button><button class="btn alt num" data-n="4">4</button>
+        <button class="btn" id="gCheck" disabled>정답 확인</button></div>
     </div>
+    <div class="ctrl top"><button class="btn alt" id="gAgain">↺ 한 판 더</button></div>
   </section>
 
   <section class="slide" data-name="작전">
@@ -159,16 +174,6 @@ footer .btn{min-height:54px;padding:4px 24px}
     </div>
     <div class="stage"><svg id="svStrat" role="img" aria-label="컬링 작전 움직임"></svg></div>
     <div class="ctrl"><button class="btn alt" id="stAgain">↺ 다시 보기</button></div>
-  </section>
-
-  <section class="slide" data-name="약속">
-    <h2>컬링 약속</h2>
-    <div class="cards four" id="rules">
-      <div class="card"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="10" y="112" width="180" height="8" rx="4" fill="#BCD6EE"/><circle cx="62" cy="86" r="26" fill="#E8141B" stroke="#8A0A0E" stroke-width="4"/><rect x="48" y="80" width="28" height="10" rx="5" fill="#fff" opacity=".8"/><path d="M100 86h62" stroke="#3B2150" stroke-width="8" stroke-linecap="round"/><path d="M150 70l20 16-20 16" fill="none" stroke="#3B2150" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h3>바닥으로 밀어요</h3><p>돌은 던지지 않아요</p></div></div>
-      <div class="card"><svg viewBox="0 0 200 140" aria-hidden="true"><g fill="#3B2150"><circle cx="45" cy="44" r="18"/><rect x="25" y="68" width="40" height="56" rx="18"/></g><g fill="#B994F2"><circle cx="100" cy="44" r="18"/><rect x="80" y="68" width="40" height="56" rx="18"/><circle cx="155" cy="44" r="18"/><rect x="135" y="68" width="40" height="56" rx="18"/></g></svg><div><h3>차례를 기다려요</h3><p>한 명씩 번갈아 해요</p></div></div>
-      <div class="card"><svg viewBox="0 0 200 140" aria-hidden="true"><path d="M100 126C40 86 22 60 22 40a34 34 0 0 1 78-12 34 34 0 0 1 78 12c0 20-18 46-78 86z" fill="#E8141B" stroke="#8A0A0E" stroke-width="5"/></svg><div><h3>친구를 응원해요</h3><p>"잘한다! 할 수 있어!"</p></div></div>
-      <div class="card"><svg viewBox="0 0 200 140" aria-hidden="true"><polygon points="100,10 122,56 172,60 134,92 146,134 100,110 54,134 66,92 28,60 78,56" fill="#FFD600" stroke="#A88600" stroke-width="5" stroke-linejoin="round"/></svg><div><h3>이겨도 져도 박수!</h3><p>결과를 인정하고 축하해요</p></div></div>
-    </div>
   </section>
 
   <section class="slide" data-name="점수판">
@@ -408,29 +413,29 @@ async function throwStone(c,s){const L=pLane,a=L.a;if(P.busy||P.k>=GOALS.length)
   P.sent.push({c,st:s});P.k++;P.turn=c==='r'?'y':'r';P.busy=false;benchLook();
   if(P.k>=GOALS.length){hl(2);sayPlay('돌을 다 보냈어요. 한 판 끝!');await L.badge('한 판 끝!');$('#playCount').hidden=false;return;}
   sayPlay(`이번엔 ${COL[P.turn].name} 차례! ${COL[P.turn].name} 돌을 눌러 보세요.`);await L.badge(`${COL[P.turn].name} 차례!`,P.turn);}
-async function countRun(){const L=pLane,a=L.a,HX=L.HX,CY=L.CY,R=L.HR,INK='#3B2150';
-  const all=P.sent.map(o=>({c:o.c,st:o.st,d:Math.hypot(o.st.x-HX,o.st.y-CY)}));
+async function countRun(L,sent,say){const a=L.a,HX=L.HX,CY=L.CY,R=L.HR,INK='#3B2150';
+  const all=sent.map(o=>({c:o.c,st:o.st,d:Math.hypot(o.st.x-HX,o.st.y-CY)}));
   const ins=all.filter(o=>o.d<=R).sort((p,q)=>p.d-q.d),outs=all.filter(o=>o.d>R);
-  hl(3);await L.badge('점수 세기!');
-  if(outs.length){sayPlay('과녁 밖으로 나간 돌은 세지 않아요. 잘 가~');
+  await L.badge('점수 세기!');
+  if(outs.length){say('과녁 밖으로 나간 돌은 세지 않아요. 잘 가~');
     for(const o of outs){const p=new Pop(L.fx,o.st.x,o.st.y-48,'밖!',30,INK);
       await Promise.all([a.shake(o.st),a.popIn(p)]);await Promise.all([a.fade(o.st.g,1,.25,450),a.fade(p.g,1,0,450)]);}}
-  if(!ins.length){sayPlay('과녁 안에 돌이 없어요. 두 팀 모두 0점!');await L.badge('0 : 0');$('#playNext').hidden=false;return;}
-  sayPlay('가운데에서 가까운 돌부터 1, 2, 3… 번호를 붙여요.');
+  if(!ins.length){say('과녁 안에 돌이 없어요. 두 팀 모두 0점!');await L.badge('0 : 0');return {w:null,n:0};}
+  say('가운데에서 가까운 돌부터 1, 2, 3… 번호를 붙여요.');
   const lines=el('g',{},null);L.svg.insertBefore(lines,L.stL);
   for(let i=0;i<ins.length;i++){const o=ins[i];
     const ln=el('line',{x1:HX,y1:CY,x2:HX,y2:CY,stroke:INK,'stroke-width':5,'stroke-dasharray':'10 8','stroke-linecap':'round'},lines);
     await a.tween(420,p=>{ln.setAttribute('x2',HX+(o.st.x-HX)*p);ln.setAttribute('y2',CY+(o.st.y-CY)*p);},EIO);
     o.st.num(i+1);await a.pop(o.st);await a.wait(200);}
   await a.wait(500);
-  sayPlay('가까운 순서대로 기차처럼 줄을 서요. 1번이 맨 앞 기관차예요!');
+  say('가까운 순서대로 기차처럼 줄을 서요. 1번이 맨 앞 기관차예요!');
   const train=el('g',{},L.svg),tx=i=>200+i*70;
   const cl=ins.map((o,i)=>{const c=new Stone(train,o.c,L.SR,o.st.x,o.st.y);c.num(i+1);return c;});
   await Promise.all([a.tween(400,p=>{L.stL.setAttribute('opacity',1-.65*p);lines.setAttribute('opacity',1-.8*p);},LIN),
     ...cl.map((c,i)=>a.wait(i*150).then(()=>a.move(c,tx(i),CY,850,EIO)))]);
   await a.wait(400);
   const f=ins[0].c;let n=0;const words=['하나!','둘!','셋!','넷!','다섯!','여섯!','일곱!','여덟!'];
-  sayPlay(`1번 기관차와 같은 ${COL[f].name}색만 세어요. 다른 색이 나오면 멈춰요!`);await a.wait(900);
+  say(`1번 기관차와 같은 ${COL[f].name}색만 세어요. 다른 색이 나오면 멈춰요!`);await a.wait(900);
   for(let i=0;i<ins.length;i++){const c=cl[i];
     if(ins[i].c===f){n++;const p=new Pop(L.fx,c.x,CY+58,words[n-1],28,INK);await Promise.all([a.pop(c,380,1.3),a.popIn(p)]);await a.wait(300);}
     else{const x=c.x-35,ln=el('line',{x1:x,y1:CY,x2:x,y2:CY,stroke:'#C0151B','stroke-width':6,'stroke-dasharray':'10 6','stroke-linecap':'round'},L.fx);
@@ -438,25 +443,60 @@ async function countRun(){const L=pLane,a=L.a,HX=L.HX,CY=L.CY,R=L.HR,INK='#3B215
       const p=new Pop(L.fx,c.x,CY-58,'멈춤!',28,'#C0151B');await Promise.all([a.shake(c),a.popIn(p)]);
       const rest=cl.slice(i);await a.tween(350,q=>rest.forEach(r=>r.g.setAttribute('opacity',1-.65*q)),LIN);break;}}
   const l=f==='r'?'y':'r';
-  sayPlay(`${COL[f].name} 팀 ${n}점! ${COL[l].name} 팀은 0점이에요.`);
+  say(`${COL[f].name} 팀 ${n}점! ${COL[l].name} 팀은 0점이에요.`);
   await Promise.all([L.badge(`${COL[f].name} 팀 ${n}점!`,f),burst(a,L.fx,tx(0),CY,COL[f].fill)]);
-  $('#playNext').hidden=false;}
+  return {w:f,n};}
+async function playCount(){hl(3);await countRun(pLane,P.sent,sayPlay);$('#playNext').hidden=false;}
 $('#playGo').onclick=()=>playInit();
-$('#playCount').onclick=()=>{$('#playCount').hidden=true;guard(countRun());};
+$('#playCount').onclick=()=>{$('#playCount').hidden=true;guard(playCount());};
 
-/* 점수 퀴즈 */
-const sayQuiz=sayer($('#sayQuiz'));
-const quizzes=[
-  {stones:[{c:'r',dx:-150,dy:-100},{c:'y',dx:90,dy:85},{c:'r',dx:150,dy:170},{c:'y',dx:20,dy:-25},{c:'r',dx:-70,dy:40}]},
-  {stones:[{c:'r',dx:-20,dy:-110},{c:'y',dx:-170,dy:60},{c:'r',dx:55,dy:-45},{c:'y',dx:120,dy:90},{c:'r',dx:-25,dy:30},{c:'y',dx:230,dy:40}]},
-  {stones:[{c:'r',dx:80,dy:-75},{c:'y',dx:-60,dy:120},{c:'r',dx:-215,dy:20},{c:'y',dx:-45,dy:-50},{c:'r',dx:160,dy:-150},{c:'y',dx:35,dy:15}]}];
-let qi=0,qScene=null,qs=null;
-function showQ(i){if(qs)qs.stop();qi=(i+quizzes.length)%quizzes.length;
-  $('#qNum').textContent=`${qi+1} / ${quizzes.length}`;
-  qScene=new ScoreScene($('#svQuiz'),quizzes[qi],sayQuiz);qs=stepper(qScene,null,'');
-  const mine=qs;qs.go(1).then(()=>{if(qs===mine&&mine.cur===1)sayQuiz('누가 몇 점일까요? 손가락으로 알려 주세요!');});}
-$('#qAns').onclick=()=>qs.autoFrom(2);
-$('#qNext').onclick=()=>showQ(qi+1);$('#qPrev').onclick=()=>showQ(qi-1);
+/* 컬링 게임 */
+const sayGame=sayer($('#sayGame')),gLane=new Lane($('#svGame'),sayGame);gLane.vb='0 14 1000 400';
+const G={turn:'r',k:0,sent:[],cur:null,ready:false,drag:false,ans:{w:null,n:null},res:null,guide:null};
+const GMAX=8,PULL=170,VK=6;
+function gPt(e){const sv=$('#svGame'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse());}
+function gBench(){['r','y'].forEach(c=>gLane.bench[c].forEach(s=>s.g.setAttribute('opacity',c===G.turn?1:.4)));}
+function gInit(){const L=gLane;L.reset(true);Object.assign(G,{turn:'r',k:0,sent:[],cur:null,ready:false,drag:false,ans:{w:null,n:null},res:null});
+  $('#gAsk').hidden=true;$$('#gAsk .btn').forEach(b=>{b.classList.remove('sel','off');b.hidden=false;});$('#gNumRow b').hidden=false;$('#gCheck').disabled=true;
+  G.guide=el('g',{},L.svg);gNext();}
+function gNext(){const L=gLane,c=G.turn,arr=L.bench[c];gBench();
+  const s=arr.pop();s.g.setAttribute('opacity',1);G.cur=s;
+  L.a.move(s,70,L.CY,450,EIO).then(()=>{G.ready=true;},()=>{});
+  sayGame(`${COL[c].name} 차례! 돌을 뒤로 당겼다가 놓아요.`);guard(L.badge(`${COL[c].name} 차례!`,c));}
+function gDraw(v){const gd=G.guide;gd.innerHTML='';if(!v)return;const s=G.cur,{dx,dy,pw}=v;
+  el('line',{x1:s.x,y1:s.y,x2:s.x-dx,y2:s.y-dy,stroke:'#3B2150','stroke-width':5,'stroke-linecap':'round','stroke-dasharray':'6 8'},gd);
+  const len=110+pw*320,a=Math.atan2(dy,dx),ex=s.x+Math.cos(a)*len,ey=s.y+Math.sin(a)*len,col=pw<.4?'#3DAE4A':pw<.75?'#FFB800':'#E5263A';
+  el('line',{x1:s.x,y1:s.y,x2:ex,y2:ey,stroke:col,'stroke-width':12,'stroke-linecap':'round',opacity:.85},gd);
+  const h=26,b1=a+2.6,b2=a-2.6;
+  el('path',{d:`M${ex+Math.cos(a)*14} ${ey+Math.sin(a)*14}L${ex+Math.cos(b1)*h} ${ey+Math.sin(b1)*h}L${ex+Math.cos(b2)*h} ${ey+Math.sin(b2)*h}Z`,fill:col},gd);}
+function gVec(e){const p=gPt(e),s=G.cur;let dx=s.x-p.x,dy=s.y-p.y,d=Math.hypot(dx,dy);if(d>PULL){dx*=PULL/d;dy*=PULL/d;d=PULL;}
+  if(dx<8)return null;return{dx,dy,d,pw:d/PULL};}
+const svG=$('#svGame');
+svG.addEventListener('pointerdown',e=>{if(!G.ready)return;G.drag=true;try{svG.setPointerCapture(e.pointerId);}catch(_){}gDraw(gVec(e));});
+svG.addEventListener('pointermove',e=>{if(G.drag)gDraw(gVec(e));});
+svG.addEventListener('pointerup',e=>{if(!G.drag)return;G.drag=false;const v=gVec(e);gDraw(null);if(!v||v.d<15){sayGame('조금 더 뒤로 당겨 봐요!');return;}guard(gShoot(v));});
+svG.addEventListener('pointercancel',()=>{G.drag=false;gDraw(null);});
+async function gShoot(v){const L=gLane,s=G.cur;G.ready=false;
+  const sp=v.d*VK;s.vx=sp*v.dx/v.d;s.vy=sp*v.dy/v.d;
+  G.sent.push({c:G.turn,st:s});sayGame('슝~');
+  await physics(L,G.sent.map(o=>o.st));
+  G.k++;if(G.k>=GMAX){gAskShow();return;}
+  G.turn=G.turn==='r'?'y':'r';gNext();}
+function gAskShow(){sayGame('한 판 끝! 누가 이겼을까요? 몇 점일까요?');guard(gLane.badge('한 판 끝!'));$('#gAsk').hidden=false;}
+$('#gAsk').addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b||G.res||b.id==='gCheck')return;
+  if(b.dataset.w){G.ans.w=b.dataset.w;$$('#gAsk [data-w]').forEach(x=>{x.classList.toggle('sel',x===b);x.classList.toggle('off',x!==b);});
+    const none=G.ans.w==='0';$$('#gNumRow .num').forEach(x=>x.hidden=none);$('#gNumRow b').hidden=none;
+    if(none)G.ans.n=0;else if(G.ans.n===0)G.ans.n=null;}
+  if(b.dataset.n){G.ans.n=+b.dataset.n;$$('#gAsk [data-n]').forEach(x=>{x.classList.toggle('sel',x===b);x.classList.toggle('off',x!==b);});}
+  $('#gCheck').disabled=!(G.ans.w&&G.ans.n!==null);});
+$('#gCheck').onclick=async()=>{if(G.res)return;G.res=1;$('#gCheck').disabled=true;
+  const r=await countRun(gLane,G.sent,sayGame).catch(e=>{if(e!==CANCEL)console.error(e);return null;});if(!r)return;G.res=r;
+  const ok=(r.w===null&&G.ans.w==='0')||(r.w===G.ans.w&&r.n===G.ans.n);
+  const ansTxt=r.w?`${COL[r.w].name} 팀 ${r.n}점`:'두 팀 모두 0점';
+  const L=gLane,a=L.a;await guard(a.wait(600));
+  if(ok){sayGame(`정답! ${ansTxt}이에요. 잘했어요!`);await guard(Promise.all([a.popIn(new Pop(L.fx,520,120,'정답!',64,'#3DAE4A'),520),burst(a,L.fx,520,130,'#FFD600')]));}
+  else{sayGame(`아쉬워요! 정답은 ${ansTxt}이에요.`);await guard(a.popIn(new Pop(L.fx,520,120,'아쉬워요!',58,'#E5263A'),520));}};
+$('#gAgain').onclick=()=>gInit();
 
 /* 작전 */
 const sayStrat=sayer($('#sayStrat')),sLane=new Lane($('#svStrat'),sayStrat);
@@ -521,10 +561,9 @@ $('#winClose').onclick=()=>$('#win').classList.remove('show');
 const slides=$$('.slide');let cur=-1;
 $('#tabs').innerHTML=slides.map((s,i)=>`<button data-go="${i}">${s.dataset.name}</button>`).join('');
 $('#dots').innerHTML=slides.map(()=>'<span></span>').join('');
-const enter=[()=>guard(titleRun()),()=>{},playInit,()=>showQ(qi),stratInit,
-  ()=>$$('#rules .card').forEach((c,i)=>{c.classList.remove('in');void c.offsetWidth;c.style.animationDelay=i*.15+'s';c.classList.add('in');}),
+const enter=[()=>guard(titleRun()),()=>{},playInit,gInit,stratInit,
   ()=>{board();$('#win').classList.remove('show');}];
-function stopAll(){tLane.a.cancel();pLane.a.cancel();if(qs)qs.stop();sLane.a.cancel();}
+function stopAll(){tLane.a.cancel();pLane.a.cancel();gLane.a.cancel();sLane.a.cancel();}
 function show(i){i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;cur=i;stopAll();
   slides.forEach((s,j)=>s.classList.toggle('on',j===i));
   $$('#tabs button').forEach((b,j)=>b.setAttribute('aria-current',j===i));
