@@ -123,27 +123,15 @@ footer .btn{min-height:54px;padding:4px 24px}
         <ol class="steps" id="playSteps">
           <li><b>1</b>빨강 팀, 노랑 팀으로 나눠요</li>
           <li><b>2</b>출발선 뒤에서 한 명씩 번갈아 돌을 밀어요</li>
-          <li><b>3</b>돌을 다 보내면 한 판 끝! 점수를 세요</li>
+          <li><b>3</b>돌을 다 보내면 한 판 끝!</li>
+          <li><b>4</b>가운데에서 가까운 돌부터 세어 점수를 매겨요</li>
         </ol>
       </div>
       <div class="col">
         <div class="say" id="sayPlay"></div>
         <div class="stage"><svg id="svPlay" role="img" aria-label="빨강과 노랑 팀이 번갈아 돌을 보내는 모습"></svg></div>
-        <div class="ctrl"><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>점수 세러 가기 ▶</button></div>
+        <div class="ctrl"><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>점수 퀴즈 ▶</button></div>
       </div>
-    </div>
-  </section>
-
-  <section class="slide" data-name="점수 세기">
-    <h2>누가 점수를 얻을까?</h2>
-    <div class="say" id="sayScore"></div>
-    <div class="pills" id="pills"></div>
-    <div class="stage"><svg id="svScore" role="img" aria-label="과녁의 돌을 가까운 순서로 줄 세워 점수를 세는 모습"></svg></div>
-    <div class="ctrl">
-      <button class="btn alt" id="scPrev">◀ 이전 단계</button>
-      <button class="btn" id="scNext">다음 단계 ▶</button>
-      <button class="btn alt" id="scAgain">↺ 다시 보기</button>
-      <button class="btn y" id="scAuto">▶▶ 처음부터 쭉 보기</button>
     </div>
   </section>
 
@@ -376,10 +364,10 @@ $('#titleAgain').onclick=()=>guard(titleRun());
 const sayPlay=sayer($('#sayPlay')),pLane=new Lane($('#svPlay'),sayPlay);
 const playLis=$$('#playSteps li');
 const hl=i=>playLis.forEach((li,j)=>li.classList.toggle('now',j===i));
-const GOALS=[[120,-90],[95,15],[60,-50],[-30,20],[-35,-80],[-90,60],[-110,-60],[-150,10]];
-const P={turn:'r',k:0,busy:false};
+const GOALS=[[120,-90],[-40,-35],[60,-50],[-30,20],[-35,-80],[-90,60],[-110,-60],[-150,10]];
+const P={turn:'r',k:0,busy:false,sent:[]};
 function benchLook(){['r','y'].forEach(c=>pLane.bench[c].forEach(s=>{const on=c===P.turn&&P.k<GOALS.length;s.g.setAttribute('opacity',on?1:.45);s.g.classList.toggle('pick',on);}));}
-function playInit(){const L=pLane;L.reset(true);P.turn='r';P.k=0;P.busy=false;hl(0);$('#playNext').hidden=true;
+function playInit(){const L=pLane;L.reset(true);P.turn='r';P.k=0;P.busy=false;P.sent=[];hl(0);$('#playNext').hidden=true;
   ['r','y'].forEach(c=>L.bench[c].forEach(s=>{el('circle',{r:L.SR*1.5,fill:'transparent'},s.g);s.g.style.cursor='pointer';s.g.addEventListener('click',()=>guard(throwStone(c,s)));}));
   benchLook();guard(L.badge('빨강 차례!','r'));
   sayPlay('팀마다 돌이 4개씩 있어요. 빨강 돌을 눌러서 출발해 보세요!');}
@@ -390,17 +378,43 @@ async function throwStone(c,s){const L=pLane,a=L.a;if(P.busy||P.k>=GOALS.length)
   const g=GOALS[P.k];
   await a.move(s,s.x,112,300,EIO);await a.move(s,80,L.CY,450,EIO);await a.wait(150);
   await a.move(s,L.HX+g[0],L.CY+g[1],1500,SLIDE);
-  P.k++;P.turn=c==='r'?'y':'r';P.busy=false;benchLook();
-  if(P.k>=GOALS.length){hl(2);sayPlay('돌을 다 보냈어요. 한 판 끝! 이제 점수를 세어 봐요.');$('#playNext').hidden=false;await L.badge('한 판 끝!');return;}
+  P.sent.push({c,st:s});P.k++;P.turn=c==='r'?'y':'r';P.busy=false;benchLook();
+  if(P.k>=GOALS.length){hl(2);sayPlay('돌을 다 보냈어요. 한 판 끝! 이제 점수를 세어 봐요.');await L.badge('한 판 끝!');await a.wait(1600);await countRun();return;}
   sayPlay(`이번엔 ${COL[P.turn].name} 차례! ${COL[P.turn].name} 돌을 눌러 보세요.`);await L.badge(`${COL[P.turn].name} 차례!`,P.turn);}
+async function countRun(){const L=pLane,a=L.a,HX=L.HX,CY=L.CY,R=L.HR,INK='#3B2150';
+  const all=P.sent.map(o=>({c:o.c,st:o.st,d:Math.hypot(o.st.x-HX,o.st.y-CY)}));
+  const ins=all.filter(o=>o.d<=R).sort((p,q)=>p.d-q.d),outs=all.filter(o=>o.d>R);
+  hl(3);await L.badge('점수 세기!');
+  if(outs.length){sayPlay('과녁 밖으로 나간 돌은 세지 않아요. 잘 가~');
+    for(const o of outs){const p=new Pop(L.fx,o.st.x,o.st.y-48,'밖!',30,INK);
+      await Promise.all([a.shake(o.st),a.popIn(p)]);await Promise.all([a.fade(o.st.g,1,.25,450),a.fade(p.g,1,0,450)]);}}
+  if(!ins.length){sayPlay('과녁 안에 돌이 없어요. 두 팀 모두 0점!');await L.badge('0 : 0');$('#playNext').hidden=false;return;}
+  sayPlay('가운데에서 가까운 돌부터 1, 2, 3… 번호를 붙여요.');
+  const lines=el('g',{},null);L.svg.insertBefore(lines,L.stL);
+  for(let i=0;i<ins.length;i++){const o=ins[i];
+    const ln=el('line',{x1:HX,y1:CY,x2:HX,y2:CY,stroke:INK,'stroke-width':5,'stroke-dasharray':'10 8','stroke-linecap':'round'},lines);
+    await a.tween(420,p=>{ln.setAttribute('x2',HX+(o.st.x-HX)*p);ln.setAttribute('y2',CY+(o.st.y-CY)*p);},EIO);
+    o.st.num(i+1);await a.pop(o.st);await a.wait(200);}
+  await a.wait(500);
+  sayPlay('가까운 순서대로 기차처럼 줄을 서요. 1번이 맨 앞 기관차예요!');
+  const train=el('g',{},L.svg),tx=i=>200+i*70;
+  const cl=ins.map((o,i)=>{const c=new Stone(train,o.c,L.SR,o.st.x,o.st.y);c.num(i+1);return c;});
+  await Promise.all([a.tween(400,p=>{L.stL.setAttribute('opacity',1-.65*p);lines.setAttribute('opacity',1-.8*p);},LIN),
+    ...cl.map((c,i)=>a.wait(i*150).then(()=>a.move(c,tx(i),CY,850,EIO)))]);
+  await a.wait(400);
+  const f=ins[0].c;let n=0;const words=['하나!','둘!','셋!','넷!','다섯!','여섯!','일곱!','여덟!'];
+  sayPlay(`1번 기관차와 같은 ${COL[f].name}색만 세어요. 다른 색이 나오면 멈춰요!`);await a.wait(900);
+  for(let i=0;i<ins.length;i++){const c=cl[i];
+    if(ins[i].c===f){n++;const p=new Pop(L.fx,c.x,CY+58,words[n-1],28,INK);await Promise.all([a.pop(c,380,1.3),a.popIn(p)]);await a.wait(300);}
+    else{const x=c.x-35,ln=el('line',{x1:x,y1:CY,x2:x,y2:CY,stroke:'#C0151B','stroke-width':6,'stroke-dasharray':'10 6','stroke-linecap':'round'},L.fx);
+      await a.tween(300,p=>{ln.setAttribute('y1',CY-48*p);ln.setAttribute('y2',CY+48*p);},EO);
+      const p=new Pop(L.fx,c.x,CY-58,'멈춤!',28,'#C0151B');await Promise.all([a.shake(c),a.popIn(p)]);
+      const rest=cl.slice(i);await a.tween(350,q=>rest.forEach(r=>r.g.setAttribute('opacity',1-.65*q)),LIN);break;}}
+  const l=f==='r'?'y':'r';
+  sayPlay(`${COL[f].name} 팀 ${n}점! ${COL[l].name} 팀은 0점이에요.`);
+  await Promise.all([L.badge(`${COL[f].name} 팀 ${n}점!`,f),burst(a,L.fx,tx(0),CY,COL[f].fill)]);
+  $('#playNext').hidden=false;}
 $('#playGo').onclick=()=>playInit();
-
-/* 점수 세기 */
-const sayScore=sayer($('#sayScore'));
-const mainCfg={stones:[{c:'r',dx:-105,dy:-120},{c:'y',dx:105,dy:-60},{c:'r',dx:-60,dy:52},{c:'y',dx:210,dy:90},{c:'r',dx:30,dy:22}]};
-const scScene=new ScoreScene($('#svScore'),mainCfg,sayScore);
-const sc=stepper(scScene,$('#pills'),'"다음 단계 ▶"를 누르면 점수 세기가 시작돼요.');
-$('#scNext').onclick=()=>sc.next();$('#scPrev').onclick=()=>sc.prev();$('#scAgain').onclick=()=>sc.again();$('#scAuto').onclick=()=>sc.autoFrom(1);
 
 /* 점수 퀴즈 */
 const sayQuiz=sayer($('#sayQuiz'));
@@ -479,10 +493,10 @@ $('#winClose').onclick=()=>$('#win').classList.remove('show');
 const slides=$$('.slide');let cur=-1;
 $('#tabs').innerHTML=slides.map((s,i)=>`<button data-go="${i}">${s.dataset.name}</button>`).join('');
 $('#dots').innerHTML=slides.map(()=>'<span></span>').join('');
-const enter=[()=>guard(titleRun()),()=>{},playInit,()=>sc.go(0),()=>showQ(qi),stratInit,
+const enter=[()=>guard(titleRun()),()=>{},playInit,()=>showQ(qi),stratInit,
   ()=>$$('#rules .card').forEach((c,i)=>{c.classList.remove('in');void c.offsetWidth;c.style.animationDelay=i*.15+'s';c.classList.add('in');}),
   ()=>{board();$('#win').classList.remove('show');}];
-function stopAll(){tLane.a.cancel();pLane.a.cancel();sc.stop();if(qs)qs.stop();sLane.a.cancel();}
+function stopAll(){tLane.a.cancel();pLane.a.cancel();if(qs)qs.stop();sLane.a.cancel();}
 function show(i){i=Math.max(0,Math.min(slides.length-1,i));if(i===cur)return;cur=i;stopAll();
   slides.forEach((s,j)=>s.classList.toggle('on',j===i));
   $$('#tabs button').forEach((b,j)=>b.setAttribute('aria-current',j===i));
