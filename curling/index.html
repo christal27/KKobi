@@ -129,7 +129,7 @@ footer .btn{min-height:54px;padding:4px 24px}
           <li><b>3</b>돌을 다 보내면 한 판 끝!</li>
           <li><b>4</b>가운데에서 가까운 돌부터 세어 점수를 매겨요</li>
         </ol>
-        <div class="ctrl col"><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>점수 퀴즈 ▶</button></div>
+        <div class="ctrl col"><button class="btn y" id="playCount" hidden>점수 세기 ▶</button><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>점수 퀴즈 ▶</button></div>
       </div>
       <div class="col">
         <div class="say" id="sayPlay"></div>
@@ -370,7 +370,7 @@ const hl=i=>playLis.forEach((li,j)=>li.classList.toggle('now',j===i));
 const GOALS=[[120,-90],[-40,-35],[60,-50],[-30,20],[-35,-80],[-90,60],[-110,-60],[-150,10]];
 const P={turn:'r',k:0,busy:false,sent:[]};
 function benchLook(){['r','y'].forEach(c=>pLane.bench[c].forEach(s=>{const on=c===P.turn&&P.k<GOALS.length;s.g.setAttribute('opacity',on?1:.45);s.g.classList.toggle('pick',on);}));}
-function playInit(){const L=pLane;L.reset(true);P.turn='r';P.k=0;P.busy=false;P.sent=[];hl(0);$('#playNext').hidden=true;
+function playInit(){const L=pLane;L.reset(true);P.turn='r';P.k=0;P.busy=false;P.sent=[];hl(0);$('#playNext').hidden=true;$('#playCount').hidden=true;
   ['r','y'].forEach(c=>L.bench[c].forEach(s=>{el('circle',{r:L.SR*1.5,fill:'transparent'},s.g);s.g.style.cursor='pointer';s.g.addEventListener('click',()=>guard(throwStone(c,s)));}));
   benchLook();guard(L.badge('빨강 차례!','r'));
   sayPlay('팀마다 돌이 4개씩 있어요. 빨강 돌을 눌러서 출발해 보세요!');}
@@ -406,7 +406,7 @@ async function throwStone(c,s){const L=pLane,a=L.a;if(P.busy||P.k>=GOALS.length)
   {const tx=L.HX+g[0],ty=L.CY+g[1],dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy),v=Math.sqrt(2*FRIC*d);s.vx=v*dx/d;s.vy=v*dy/d;}
   await physics(L,[...P.sent.map(o=>o.st),s]);
   P.sent.push({c,st:s});P.k++;P.turn=c==='r'?'y':'r';P.busy=false;benchLook();
-  if(P.k>=GOALS.length){hl(2);sayPlay('돌을 다 보냈어요. 한 판 끝! 이제 점수를 세어 봐요.');await L.badge('한 판 끝!');await a.wait(1600);await countRun();return;}
+  if(P.k>=GOALS.length){hl(2);sayPlay('돌을 다 보냈어요. 한 판 끝!');await L.badge('한 판 끝!');$('#playCount').hidden=false;return;}
   sayPlay(`이번엔 ${COL[P.turn].name} 차례! ${COL[P.turn].name} 돌을 눌러 보세요.`);await L.badge(`${COL[P.turn].name} 차례!`,P.turn);}
 async function countRun(){const L=pLane,a=L.a,HX=L.HX,CY=L.CY,R=L.HR,INK='#3B2150';
   const all=P.sent.map(o=>({c:o.c,st:o.st,d:Math.hypot(o.st.x-HX,o.st.y-CY)}));
@@ -442,6 +442,7 @@ async function countRun(){const L=pLane,a=L.a,HX=L.HX,CY=L.CY,R=L.HR,INK='#3B215
   await Promise.all([L.badge(`${COL[f].name} 팀 ${n}점!`,f),burst(a,L.fx,tx(0),CY,COL[f].fill)]);
   $('#playNext').hidden=false;}
 $('#playGo').onclick=()=>playInit();
+$('#playCount').onclick=()=>{$('#playCount').hidden=true;guard(countRun());};
 
 /* 점수 퀴즈 */
 const sayQuiz=sayer($('#sayQuiz'));
