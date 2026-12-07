@@ -14,7 +14,7 @@ body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;color:
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:5px solid #fff;outline-offset:3px}
 header{display:flex;align-items:center;gap:14px;padding:max(10px,env(safe-area-inset-top,0px)) max(2vw,12px) 6px 80px}
-.brand{font-size:22px;white-space:nowrap;color:#fff;text-shadow:0 3px 0 var(--out)}
+.brand{font-size:22px;white-space:nowrap;color:#fff}
 nav{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px}
 nav button{flex:none;border:4px solid var(--out);border-radius:999px;padding:4px 16px;min-height:48px;font-size:17px;background:#fff;box-shadow:0 5px 0 var(--out)}
 nav button[aria-current=true]{background:radial-gradient(circle at 50% 30%,#FFE680,#FFB800 75%)}
@@ -22,15 +22,19 @@ nav button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--out)}
 main{position:relative;min-height:0}
 .slide{position:absolute;inset:0;display:none;flex-direction:column;gap:clamp(8px,1.4vh,16px);padding:clamp(8px,1.6vh,22px) max(3vw,14px) 14px;overflow-y:auto}
 .slide.on{display:flex}
-h1{margin:0;font-size:clamp(36px,5.4vw,76px);line-height:1.1;text-align:center;color:#fff;text-shadow:0 5px 0 var(--out)}
-h2{margin:0;font-size:clamp(28px,3.4vw,50px);line-height:1.1;display:flex;align-items:center;gap:16px;flex-wrap:wrap;color:#fff;text-shadow:0 4px 0 var(--out)}
-.lead{margin:0;font-size:clamp(20px,2.3vw,32px);text-align:center;color:#fff;text-shadow:0 2px 0 rgba(59,33,80,.6)}
+h1,h2{margin:0;align-self:flex-start;display:inline-flex;align-items:center;gap:14px;line-height:1.15;color:var(--ink);background:#fff;border:5px solid var(--out);border-radius:999px;padding:4px 30px}
+h1{align-self:center;font-size:clamp(40px,6vw,84px);padding:6px 44px}
+h2{font-size:clamp(26px,3vw,44px)}
+.lead{margin:0;font-size:clamp(20px,2.3vw,32px);text-align:center;color:#fff}
+.say:empty{visibility:hidden}
 .say{font-size:clamp(20px,2.3vw,34px);min-height:2.5em;display:flex;align-items:center;background:#fff;border:5px solid var(--out);border-radius:24px;padding:6px 22px;line-height:1.3;box-shadow:0 6px 0 var(--out)}
 .say.flash{animation:fl .5s}
 @keyframes fl{from{background:#FFF1B0}to{background:#fff}}
 .stage{flex:1;min-height:200px;position:relative;background:#fff;border:5px solid var(--out);border-radius:28px;box-shadow:0 8px 0 var(--out);overflow:hidden}
 .stage>svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+#svPlay{inset:2px!important;width:calc(100% - 4px)!important;height:calc(100% - 4px)!important}
 #svPlay g.pick{filter:drop-shadow(0 0 8px #FFB800)}
+.ctrl.col{flex-direction:column;align-items:stretch;gap:12px}.ctrl.col .btn{font-size:clamp(16px,1.6vw,22px);padding:6px 10px}
 .ctrl{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding-bottom:6px}
 .btn{position:relative;border:4px solid var(--out);border-radius:999px;padding:6px 26px;min-height:58px;font-size:clamp(19px,2vw,27px);color:#fff;
   background:radial-gradient(circle at 50% 25%,var(--a,#8FC7FF),var(--b,#2A7DE1) 80%);
@@ -45,7 +49,7 @@ h2{margin:0;font-size:clamp(28px,3.4vw,50px);line-height:1.1;display:flex;align-
 .pills button{border:4px solid var(--out);background:#fff;color:var(--mut);border-radius:999px;padding:3px 14px;min-height:44px;font-size:clamp(15px,1.5vw,20px);box-shadow:0 4px 0 var(--out)}
 .pills button.done{background:#E9E2F7;color:var(--ink)}
 .pills button.now{background:radial-gradient(circle at 50% 30%,#FFE680,#FFB800 75%);color:var(--ink)}
-.tag{font-size:clamp(18px,1.8vw,26px);background:#FFD23F;color:var(--ink);border:4px solid var(--out);border-radius:999px;padding:0 16px;text-shadow:none}
+.tag{font-size:.7em;background:#FFD23F;color:var(--ink);border:3px solid var(--out);border-radius:999px;padding:0 14px}
 .cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-bottom:10px}
 .cards.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 .card{background:#fff;border:5px solid var(--out);border-radius:28px;box-shadow:0 8px 0 var(--out);padding:14px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;min-height:0}
@@ -60,15 +64,15 @@ button.card:active{transform:translateY(5px);box-shadow:0 3px 0 var(--out)}
 .four .card svg{flex:none;width:30%;max-height:150px}
 .four .card.in{animation:rise .5s both}
 @keyframes rise{from{opacity:0;transform:translateY(30px)}}
-.two{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:20px}
+.two{flex:1;min-height:0;display:grid;grid-template-columns:minmax(150px,.75fr) minmax(0,4fr);gap:16px}
 .col{display:flex;flex-direction:column;gap:14px;min-height:0}
-ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
-ol.steps li{background:#fff;border:5px solid var(--out);border-radius:24px;box-shadow:0 6px 0 var(--out);padding:12px 16px;font-size:clamp(18px,1.9vw,28px);display:flex;gap:12px;align-items:center;transition:background .3s}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+ol.steps li{background:#fff;border:4px solid var(--out);border-radius:18px;box-shadow:0 4px 0 var(--out);padding:6px 10px;font-size:clamp(14px,1.35vw,19px);line-height:1.3;display:flex;gap:8px;align-items:center;transition:background .3s}
 ol.steps li b{flex:none;width:1.8em;height:1.8em;border-radius:50%;background:#E9E2F7;border:3px solid var(--out);display:grid;place-items:center}
 ol.steps li.now{background:#FFF1B0}
 ol.steps li.now b{background:#FFB800}
 table{width:100%;border-collapse:separate;border-spacing:0 14px;font-size:clamp(20px,2.4vw,34px)}
-th{color:#fff;font-size:.75em;padding:0 6px;text-shadow:0 2px 0 var(--out)}
+th{color:#fff;font-size:.75em;padding:0 6px}
 td{background:#fff;border-block:5px solid var(--out);padding:8px;text-align:center}
 td:first-child{border-inline-start:5px solid var(--out);border-radius:24px 0 0 24px;text-align:start;white-space:nowrap}
 td:last-child{border-inline-end:5px solid var(--out);border-radius:0 24px 24px 0;font-size:1.4em}
@@ -88,7 +92,7 @@ footer .btn{min-height:54px;padding:4px 24px}
 .dots{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .dots span{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.4);border:3px solid var(--out)}
 .dots span.on{background:#FFD23F}
-@media (max-width:760px),(orientation:portrait) and (max-width:900px){.cards,.cards.four,.two{grid-template-columns:minmax(0,1fr)}.two{grid-template-rows:auto minmax(0,1fr)}.brand{display:none}}
+@media (max-width:760px),(orientation:portrait) and (max-width:900px){.cards,.cards.four,.two{grid-template-columns:minmax(0,1fr)}.two{grid-template-rows:auto minmax(0,1fr)}ol.steps{display:grid;grid-template-columns:1fr 1fr}.brand{display:none}}
 @media (prefers-reduced-motion:reduce){.win i,.four .card.in,.boing{animation:none}}
 </style>
 </head>
@@ -100,15 +104,14 @@ footer .btn{min-height:54px;padding:4px 24px}
 
 <main id="deck">
   <section class="slide" data-name="시작">
-    <h1>얼음 위의 구슬치기, 컬링!</h1>
+    <h1>컬링</h1>
     <p class="lead">돌을 밀어서 과녁 가운데에 가장 가깝게 보내는 놀이예요.</p>
     <div class="stage"><svg id="svTitle" role="img" aria-label="돌이 미끄러져 과녁 가운데에 멈추는 모습"></svg></div>
     <div class="ctrl"><button class="btn alt" id="titleAgain">한 번 더 보기</button><button class="btn" data-go="1">시작하기 ▶</button></div>
   </section>
 
   <section class="slide" data-name="도구">
-    <h2>컬링 도구를 만나요</h2>
-    <p class="lead">카드를 눌러 보세요!</p>
+    <h2>컬링 도구</h2>
     <div class="cards">
       <button class="card"><svg id="svTool1" viewBox="0 0 300 180" aria-hidden="true"></svg><h3>스톤 (돌)</h3><p>빨강 팀, 노랑 팀 돌이 있어요</p></button>
       <button class="card"><svg id="svTool2" viewBox="0 0 300 180" aria-hidden="true"></svg><h3>과녁 (하우스)</h3><p>가운데를 노려요!</p></button>
@@ -117,7 +120,7 @@ footer .btn{min-height:54px;padding:4px 24px}
   </section>
 
   <section class="slide" data-name="놀이 방법">
-    <h2>이렇게 놀아요</h2>
+    <h2>놀이 방법</h2>
     <div class="two">
       <div class="col">
         <ol class="steps" id="playSteps">
@@ -126,11 +129,11 @@ footer .btn{min-height:54px;padding:4px 24px}
           <li><b>3</b>돌을 다 보내면 한 판 끝!</li>
           <li><b>4</b>가운데에서 가까운 돌부터 세어 점수를 매겨요</li>
         </ol>
+        <div class="ctrl col"><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>점수 퀴즈 ▶</button></div>
       </div>
       <div class="col">
         <div class="say" id="sayPlay"></div>
         <div class="stage"><svg id="svPlay" role="img" aria-label="빨강과 노랑 팀이 번갈아 돌을 보내는 모습"></svg></div>
-        <div class="ctrl"><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>점수 퀴즈 ▶</button></div>
       </div>
     </div>
   </section>
@@ -147,7 +150,7 @@ footer .btn{min-height:54px;padding:4px 24px}
   </section>
 
   <section class="slide" data-name="작전">
-    <h2>작전 배우기</h2>
+    <h2>작전</h2>
     <div class="say" id="sayStrat"></div>
     <div class="ctrl">
       <button class="btn r" data-demo="gentle">살짝 보내기</button>
@@ -169,7 +172,7 @@ footer .btn{min-height:54px;padding:4px 24px}
   </section>
 
   <section class="slide" data-name="점수판">
-    <h2>우리 반 컬링 점수판</h2>
+    <h2>점수판</h2>
     <table>
       <thead><tr><th>팀</th><th>1판</th><th>2판</th><th>3판</th><th>4판</th><th>합계</th></tr></thead>
       <tbody id="board"></tbody>
@@ -221,7 +224,7 @@ class Stone{
     this.apply();}
   apply(){this.g.setAttribute('transform',`translate(${this.x.toFixed(1)},${this.y.toFixed(1)}) scale(${this.s.toFixed(3)}) rotate(${this.rot.toFixed(1)})`);}
   pos(x,y){this.x=x;this.y=y;this.apply();}
-  num(n){this.t.textContent=n;this.h.style.display=n?'none':'';}
+  num(n){this.t.textContent=n;this.h.style.display=n?'none':'';if(n){this.rot=0;this.apply();}}
 }
 class Grp{constructor(parent,x,y){this.g=el('g',{},parent);this.x=x;this.y=y;this.set(0);}
   set(s){this.g.setAttribute('transform',`translate(${this.x},${this.y}) scale(${Math.max(0,s).toFixed(3)})`);}}
@@ -319,7 +322,7 @@ function stepper(scene,pillsBox,first){
 /* ---------- 레인 장면 (시작·놀이 방법·작전) ---------- */
 class Lane{
   constructor(svg,say){this.svg=svg;this.say=say||(()=>{});this.a=new Anim();this.build();}
-  build(bench){const s=this.svg;s.innerHTML='';s.setAttribute('viewBox','0 0 1000 420');
+  build(bench){const s=this.svg;s.innerHTML='';s.setAttribute('viewBox',this.vb||'0 0 1000 420');
     Object.assign(this,{CY:220,HX:790,HR:130,SR:26});
     el('rect',{x:10,y:80,width:980,height:280,rx:30,fill:'#EAF4FD',stroke:'#BCD6EE','stroke-width':3},s);
     for(let i=0;i<5;i++)el('line',{x1:200+i*95,y1:120+i*45,x2:250+i*95,y2:110+i*45,stroke:'#FFFFFF','stroke-width':4,'stroke-linecap':'round',opacity:.9},s);
@@ -361,7 +364,7 @@ $('#titleAgain').onclick=()=>guard(titleRun());
  $$('.cards:not(.four) .card').forEach(c=>c.onclick=()=>{c.classList.remove('boing');void c.offsetWidth;c.classList.add('boing');});}
 
 /* 놀이 방법 */
-const sayPlay=sayer($('#sayPlay')),pLane=new Lane($('#svPlay'),sayPlay);
+const sayPlay=sayer($('#sayPlay')),pLane=new Lane($('#svPlay'),sayPlay);pLane.vb='0 14 1000 400';
 const playLis=$$('#playSteps li');
 const hl=i=>playLis.forEach((li,j)=>li.classList.toggle('now',j===i));
 const GOALS=[[120,-90],[-40,-35],[60,-50],[-30,20],[-35,-80],[-90,60],[-110,-60],[-150,10]];
@@ -371,13 +374,37 @@ function playInit(){const L=pLane;L.reset(true);P.turn='r';P.k=0;P.busy=false;P.
   ['r','y'].forEach(c=>L.bench[c].forEach(s=>{el('circle',{r:L.SR*1.5,fill:'transparent'},s.g);s.g.style.cursor='pointer';s.g.addEventListener('click',()=>guard(throwStone(c,s)));}));
   benchLook();guard(L.badge('빨강 차례!','r'));
   sayPlay('팀마다 돌이 4개씩 있어요. 빨강 돌을 눌러서 출발해 보세요!');}
+const FRIC=420;
+function physics(L,list){const a=L.a,id=a.id,r=L.SR,X0=10+r,X1=990-r,Y0=80+r,Y1=360-r;
+  list.forEach(o=>{o.vx=o.vx||0;o.vy=o.vy||0;});
+  return new Promise((res,rej)=>{let last=performance.now(),quiet=0;
+    const f=now=>{if(id!==a.id){rej(CANCEL);return;}
+      const dt=Math.min(.04,(now-last)/1000)/4;last=now;
+      for(let k=0;k<4;k++){
+        for(const o of list){const sp=Math.hypot(o.vx,o.vy);if(sp<=0)continue;
+          const ns=Math.max(0,sp-FRIC*dt),q=ns/sp;o.vx*=q;o.vy*=q;
+          let x=o.x+o.vx*dt,y=o.y+o.vy*dt;
+          if(x<X0){x=X0;o.vx=-o.vx*.5;}if(x>X1){x=X1;o.vx=-o.vx*.5;}
+          if(y<Y0){y=Y0;o.vy=-o.vy*.5;}if(y>Y1){y=Y1;o.vy=-o.vy*.5;}
+          o.rot+=ns*dt*.6;o.pos(x,y);}
+        for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const p=list[i],q=list[j];
+          let dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d>=2*r||d===0)continue;
+          const nx=dx/d,ny=dy/d,ov=(2*r-d)/2;p.pos(p.x-nx*ov,p.y-ny*ov);q.pos(q.x+nx*ov,q.y+ny*ov);
+          const vn=(p.vx-q.vx)*nx+(p.vy-q.vy)*ny;if(vn<=0)continue;
+          const J=vn*.95;p.vx-=J*nx;p.vy-=J*ny;q.vx+=J*nx;q.vy+=J*ny;
+          if(vn>90){const hx=(p.x+q.x)/2,hy=(p.y+q.y)/2;const pp=new Pop(L.fx,hx,hy-50,'탁!',34,'#3B2150');guard(Promise.all([a.popIn(pp),burst(a,L.fx,hx,hy,'#FFD600')]).then(()=>a.wait(400)).then(()=>a.fade(pp.g,1,0,300)).then(()=>pp.g.remove()));}}}
+      const moving=list.some(o=>Math.hypot(o.vx,o.vy)>2);
+      if(!moving){list.forEach(o=>{o.vx=0;o.vy=0;});res();return;}
+      requestAnimationFrame(f);};
+    requestAnimationFrame(f);});}
 async function throwStone(c,s){const L=pLane,a=L.a;if(P.busy||P.k>=GOALS.length)return;
   if(c!==P.turn){P.busy=true;sayPlay(`지금은 ${COL[P.turn].name} 차례예요! 차례를 기다려요.`);try{await a.shake(s);}finally{P.busy=false;}return;}
   P.busy=true;const arr=L.bench[c];arr.splice(arr.indexOf(s),1);s.g.style.cursor='';s.g.classList.remove('pick');s.g.style.pointerEvents='none';
   hl(1);sayPlay(`${COL[c].name} 팀이 출발선 뒤에서 돌을 밀어요. 슝~`);
   const g=GOALS[P.k];
   await a.move(s,s.x,112,300,EIO);await a.move(s,80,L.CY,450,EIO);await a.wait(150);
-  await a.move(s,L.HX+g[0],L.CY+g[1],1500,SLIDE);
+  {const tx=L.HX+g[0],ty=L.CY+g[1],dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy),v=Math.sqrt(2*FRIC*d);s.vx=v*dx/d;s.vy=v*dy/d;}
+  await physics(L,[...P.sent.map(o=>o.st),s]);
   P.sent.push({c,st:s});P.k++;P.turn=c==='r'?'y':'r';P.busy=false;benchLook();
   if(P.k>=GOALS.length){hl(2);sayPlay('돌을 다 보냈어요. 한 판 끝! 이제 점수를 세어 봐요.');await L.badge('한 판 끝!');await a.wait(1600);await countRun();return;}
   sayPlay(`이번엔 ${COL[P.turn].name} 차례! ${COL[P.turn].name} 돌을 눌러 보세요.`);await L.badge(`${COL[P.turn].name} 차례!`,P.turn);}
@@ -468,7 +495,7 @@ let lastDemo='gentle';
 function runDemo(n){lastDemo=n;sLane.reset();$$('[data-demo]').forEach(b=>b.classList.toggle('dim',b.dataset.demo!==n));guard(demos[n](sLane));}
 $$('[data-demo]').forEach(b=>b.onclick=()=>runDemo(b.dataset.demo));
 $('#stAgain').onclick=()=>runDemo(lastDemo);
-function stratInit(){sLane.reset();$$('[data-demo]').forEach(b=>b.classList.remove('dim'));sayStrat('위의 작전 버튼을 하나 눌러 보세요!');}
+function stratInit(){sLane.reset();$$('[data-demo]').forEach(b=>b.classList.remove('dim'));sayStrat('');}
 
 /* 점수판 */
 const KEY='hs2-curling-board';let B={r:[0,0,0,0],y:[0,0,0,0]};
