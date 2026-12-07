@@ -48,6 +48,7 @@ h2{font-size:clamp(26px,3vw,44px)}
 .ask2 .btn.off{opacity:.4}
 .ask2 [hidden]{display:none}
 #svGame{touch-action:none;inset:2px!important;width:calc(100% - 4px)!important;height:calc(100% - 4px)!important}
+.tbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.tbar .ctrl{padding:0;justify-content:flex-start}.tbar .btn{min-height:52px;font-size:clamp(17px,1.8vw,24px)}
 .ctrl{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding-bottom:6px}
 .btn{position:relative;border:4px solid var(--out);border-radius:999px;padding:6px 26px;min-height:58px;font-size:clamp(19px,2vw,27px);color:#fff;
   background:radial-gradient(circle at 50% 25%,var(--a,#8FC7FF),var(--b,#2A7DE1) 80%);
@@ -132,7 +133,7 @@ footer .btn{min-height:54px;padding:4px 24px}
   </section>
 
   <section class="slide" data-name="놀이 방법">
-    <h2>놀이 방법</h2>
+    <div class="tbar"><h2>놀이 방법</h2><div class="ctrl"><button class="btn y" id="playCount" hidden>점수 세기 ▶</button><button class="btn y" data-go="3" id="playNext" hidden>컬링 게임 ▶</button><button class="btn alt" id="playGo">↺ 처음부터</button></div></div>
     <div class="two">
       <div class="col">
         <ol class="steps" id="playSteps">
@@ -141,7 +142,6 @@ footer .btn{min-height:54px;padding:4px 24px}
           <li><b>3</b>돌을 다 보내면 한 판 끝!</li>
           <li><b>4</b>가운데에서 가까운 돌부터 세어 점수를 매겨요</li>
         </ol>
-        <div class="ctrl col"><button class="btn y" id="playCount" hidden>점수 세기 ▶</button><button class="btn alt" id="playGo">↺ 처음부터</button><button class="btn y" data-go="3" id="playNext" hidden>컬링 게임 ▶</button></div>
       </div>
       <div class="col">
         <div class="say" id="sayPlay"></div>
