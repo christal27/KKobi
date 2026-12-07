@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#8A62DE"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-512.png">
+<title>쓱쓱 그림판</title>
+</head><body>
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{color-scheme:light;--ink:#3B2150;--out:#3B2150;--f:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font-family:var(--f);font-weight:700;color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none;
+  background:radial-gradient(120% 90% at 50% 0%,#B994F2,#8A62DE 70%,#7A52D2);background-color:#8A62DE}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
+button:focus-visible{outline:5px solid #fff;outline-offset:3px}
+.app{height:100vh;height:100dvh;display:grid;gap:clamp(10px,1.6vw,18px);
+  padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
+  grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}
+#paper{grid-column:1;grid-row:1}.tools{grid-column:2;grid-row:1/-1}
+#shelf{grid-column:1;grid-row:2;display:flex;gap:12px;overflow-x:auto;padding:2px 4px 8px;scrollbar-width:none}
+#shelf:empty{display:none}
+.th{flex:none;height:clamp(54px,8vh,72px);aspect-ratio:4/3;border-radius:12px;border:4px solid var(--out);background:#fff center/cover no-repeat;box-shadow:0 5px 0 var(--out);cursor:pointer}
+.th:active{transform:translateY(4px);box-shadow:0 1px 0 var(--out)}
+#saveB{grid-column:1/-1;justify-self:center}
+#saveB.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.25) rotate(-12deg)}}
+.view{position:fixed;inset:0;background:rgba(59,33,80,.6);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.view.show{display:flex}
+.view .box{background:#fff;border:5px solid var(--out);border-radius:30px;box-shadow:0 8px 0 var(--out);padding:18px;display:flex;flex-direction:column;align-items:center;gap:16px;max-width:100%;max-height:100%}
+.view img{display:block;max-width:min(80vw,900px);max-height:62vh;border-radius:16px;border:4px solid var(--out);-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.view .row{display:flex;gap:22px}
+.view .candy{width:clamp(64px,10vh,84px)}
+.view small{font-size:14px;font-weight:400;color:#6A5A84;text-align:center}
+#paper{position:relative;background:#fff;border:5px solid var(--out);border-radius:28px;box-shadow:0 8px 0 var(--out);overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.tools{display:grid;grid-template-columns:repeat(2,auto);align-content:center;justify-content:center;gap:clamp(8px,1.4vh,14px) 12px}
+.sep{grid-column:1/-1;height:4px;border-radius:4px;background:rgba(255,255,255,.35);margin:2px 6px}
+/* 입체 사탕 버튼 */
+.candy{position:relative;display:grid;place-items:center;width:clamp(52px,8.4vh,72px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 50% 30%,var(--a,#fff),var(--b,#E9E2F7) 75%);border:4px solid var(--out);
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.16),0 6px 0 var(--out);transition:transform .08s,box-shadow .08s}
+.candy::after{content:"";position:absolute;left:18%;top:9%;width:44%;height:24%;border-radius:50%;background:rgba(255,255,255,.6);transform:rotate(-18deg);pointer-events:none}
+.candy:active{transform:translateY(5px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.16),0 1px 0 var(--out)}
+.candy svg{width:56%;height:56%;position:relative;z-index:1}
+.candy.on{outline:5px solid #fff;outline-offset:3px}
+.size i{display:block;border-radius:50%;background:var(--ink);position:relative;z-index:1}
+#fs{position:absolute;left:12px;top:12px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(59,33,80,.08);border:3px solid rgba(59,33,80,.25);z-index:3}
+#fs svg{width:26px;height:26px}#fs .x{display:none}.full #fs .o{display:none}.full #fs .x{display:block}
+/* 세로로 긴 화면: 도구를 아래로 */
+@media (orientation:portrait){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+  .tools{grid-column:1;grid-row:3;grid-template-columns:repeat(9,auto);grid-auto-flow:row}
+  #saveB{grid-column:auto}
+  .sep{display:none}
+}
+.ask{position:fixed;inset:0;background:rgba(59,33,80,.45);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.ask.show{display:flex}
+.ask .box{background:#fff;border:5px solid var(--out);border-radius:30px;box-shadow:0 8px 0 var(--out);padding:28px 32px;display:flex;flex-direction:column;align-items:center;gap:22px}
+.ask p{margin:0;font-size:clamp(24px,4vw,34px)}
+.ask .row{display:flex;gap:28px}
+.ask .candy{width:clamp(80px,12vh,100px)}
+</style>
+
+<div class="app">
+  <div id="paper">
+    <canvas id="c"></canvas>
+    <button id="fs" aria-label="전체 화면"><svg class="o" viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9V3.5H9M15 3.5h5.5V9M20.5 15v5.5H15M9 20.5H3.5V15"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5V9H3.5M20.5 9H15V3.5M15 20.5V15h5.5M3.5 15H9v5.5"/></svg></button>
+  </div>
+  <div id="shelf" aria-label="저장한 그림"></div>
+  <div class="tools" id="tools"></div>
+</div>
+
+<div class="view" id="view"><div class="box">
+  <img id="big" alt="저장한 그림">
+  <div class="row">
+    <button class="candy" id="vLoad" style="--a:#9BE58F;--b:#3DAE4A" aria-label="이어서 그리기"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.5-5L16 4.5l3.5 3.5L9 18.5z"/><path d="M13.5 7l3.5 3.5"/></svg></button>
+    <button class="candy" id="vDel" style="--a:#FF8A8F;--b:#E5263A" aria-label="이 그림 버리기"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"/></svg></button>
+    <button class="candy" id="vDown" hidden style="--a:#8FC7FF;--b:#2A7DE1" aria-label="태블릿에 사진으로 저장"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7 10l5 5 5-5M4.5 19.5h15"/></svg></button>
+    <button class="candy" id="vClose" style="--a:#fff;--b:#E4DBF5" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <small id="vTip">연필: 이어서 그리기 · 휴지통: 버리기</small>
+</div></div>
+
+<div class="ask" id="ask"><div class="box">
+  <p>다 지울까요?</p>
+  <div class="row">
+    <button class="candy" id="yes" style="--a:#9BE58F;--b:#3DAE4A" aria-label="네, 지워요"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg></button>
+    <button class="candy" id="no" style="--a:#FF8A8F;--b:#E5263A" aria-label="아니요"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+</div></div>
+
+<script>
+{
+const COLORS=[['검정','#3A3A3A','#111'],['빨강','#FF7A7F','#E5263A'],['주황','#FFB566','#FF7F11'],['노랑','#FFF07A','#FFD000'],['초록','#9BE58F','#2FA84F'],['파랑','#8FC7FF','#2A7DE1'],['보라','#D2A8FF','#8A3FE0'],['분홍','#FFB3D6','#FF5FA8'],['갈색','#D4A276','#8B5A2B']];
+const SIZES=[6,16,34];
+const st={color:COLORS[1][2],size:SIZES[1],erase:false,fill:false};
+const tools=document.getElementById('tools');
+const btns=[];
+function mk(html,label,style,cls){const b=document.createElement('button');b.className='candy '+(cls||'');b.setAttribute('aria-label',label);if(style)b.style.cssText=style;b.innerHTML=html;tools.appendChild(b);return b}
+function sep(){const s=document.createElement('div');s.className='sep';tools.appendChild(s)}
+function mark(){for(const[b,test] of btns)b.classList.toggle('on',test())}
+
+for(const [n,a,b] of COLORS){const el=mk('',n,`--a:${a};--b:${b}`);el.onclick=()=>{st.color=b;st.erase=false;mark()};btns.push([el,()=>!st.erase&&st.color===b])}
+const er=mk('<svg viewBox="0 0 24 24"><g transform="rotate(-40 12 12)"><rect x="3" y="7.5" width="18" height="9" rx="2" fill="#fff" stroke="#3B2150" stroke-width="1.8"/><rect x="3" y="7.5" width="7" height="9" rx="2" fill="#FF8FB8" stroke="#3B2150" stroke-width="1.8"/></g></svg>','지우개','--a:#fff;--b:#E4DBF5');
+er.onclick=()=>{st.erase=true;st.fill=false;mark()};btns.push([er,()=>st.erase]);
+sep();
+for(const s of SIZES){const px=Math.round(6+s*.55);const el=mk(`<i style="width:${px}px;height:${px}px"></i>`,['얇게','보통','굵게'][SIZES.indexOf(s)],'--a:#fff;--b:#EFE9FA','size');el.onclick=()=>{st.size=s;st.fill=false;mark()};btns.push([el,()=>!st.fill&&st.size===s])}
+// 채우기(페인트통): 누르면 켜지고, 한 번 더 누르거나 굵기를 고르면 다시 그리기
+const fillB=mk('<svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M10.5 3.5 18 11l-7 7-7.5-7.5z" fill="#fff"/><path d="M3.5 10.5h14.5" /><path d="M10.5 3.5 8 1" /><path d="M20 14.5c1 1.6 1.6 2.6 1.6 3.4a1.6 1.6 0 0 1-3.2 0c0-.8.6-1.8 1.6-3.4z" fill="#2A7DE1"/></svg>','채우기','--a:#A8F0E6;--b:#21B8A6');
+fillB.onclick=()=>{st.fill=!st.fill;st.erase=false;mark()};btns.push([fillB,()=>st.fill]);
+sep();
+const undoB=mk('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>','되돌리기','--a:#FFD873;--b:#F2A900');
+const clr=mk('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 13h11l1-13M9 7V4h6v3"/></svg>','다 지우기','--a:#FF8A8F;--b:#E5263A');
+const saveB=mk('<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z" fill="#fff" stroke="#3B2150" stroke-width="1.8" stroke-linejoin="round"/></svg>','저장하기','--a:#FFE680;--b:#FFB800');
+saveB.id='saveB';
+mark();
+
+// ── 캔버스 ──
+const cv=document.getElementById('c'),ctx=cv.getContext('2d',{willReadFrequently:true});
+let dpr=1,hist=[];
+function fitCanvas(){
+  const r=cv.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(w===cv.width&&h===cv.height)return;
+  const old=document.createElement('canvas');old.width=cv.width;old.height=cv.height;if(cv.width)old.getContext('2d').drawImage(cv,0,0);
+  cv.width=w;cv.height=h;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);if(old.width)ctx.drawImage(old,0,0);
+}
+new ResizeObserver(fitCanvas).observe(cv);fitCanvas();
+function snap(){try{hist.push(ctx.getImageData(0,0,cv.width,cv.height));if(hist.length>20)hist.shift()}catch(e){}}
+undoB.onclick=()=>{const d=hist.pop();if(d){ctx.putImageData(d,0,0)}};
+
+// 페인트통: 누른 곳과 비슷한 색으로 이어진 곳을 채움 (선 가장자리 흰 테두리 안 남게 1~2칸 더 칠함)
+function flood(x,y){
+  x=Math.floor(x);y=Math.floor(y);const W=cv.width,H=cv.height;if(x<0||y<0||x>=W||y>=H)return;
+  const img=ctx.getImageData(0,0,W,H),d=img.data,i0=(y*W+x)*4;
+  const r0=d[i0],g0=d[i0+1],b0=d[i0+2];
+  const n=parseInt(st.color.slice(1).replace(/^(.)(.)(.)$/,'$1$1$2$2$3$3'),16),R=n>>16,G=n>>8&255,B=n&255;
+  if(Math.abs(r0-R)+Math.abs(g0-G)+Math.abs(b0-B)<12)return;
+  const TOL=110,mask=new Uint8Array(W*H),stack=[x,y];
+  const same=p=>{const i=p*4;return Math.abs(d[i]-r0)+Math.abs(d[i+1]-g0)+Math.abs(d[i+2]-b0)<=TOL};
+  while(stack.length){
+    const sy=stack.pop(),sx=stack.pop();let lx=sx,row=sy*W;
+    while(lx>0&&!mask[row+lx-1]&&same(row+lx-1))lx--;
+    let up=false,dn=false;
+    for(let cx=lx;cx<W&&!mask[row+cx]&&same(row+cx);cx++){
+      mask[row+cx]=1;
+      if(sy>0){const q=row-W+cx;if(!mask[q]&&same(q)){if(!up){stack.push(cx,sy-1);up=true}}else up=false}
+      if(sy<H-1){const q=row+W+cx;if(!mask[q]&&same(q)){if(!dn){stack.push(cx,sy+1);dn=true}}else dn=false}
+    }
+  }
+  const grow=Math.max(1,Math.round(dpr));
+  for(let k=0;k<grow;k++){const add=[];
+    for(let p=0;p<W*H;p++){if(mask[p])continue;const px=p%W;
+      if((px>0&&mask[p-1]===1)||(px<W-1&&mask[p+1]===1)||(p>=W&&mask[p-W]===1)||(p<W*H-W&&mask[p+W]===1))add.push(p)}
+    for(const p of add)mask[p]=1}
+  for(let p=0;p<W*H;p++)if(mask[p]){const i=p*4;d[i]=R;d[i+1]=G;d[i+2]=B;d[i+3]=255}
+  ctx.putImageData(img,0,0);
+}
+
+let active=null,last=null,mid=null;
+const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*dpr,y:(e.clientY-r.top)*dpr}};
+function width(e){const p=e.pointerType==='pen'&&e.pressure>0?(.55+e.pressure*.9):1;return st.size*dpr*(st.erase?1.8:1)*p}
+function stroke(a,c,b,w){ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=st.erase?'#fff':st.color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(c.x,c.y,b.x,b.y);ctx.stroke()}
+cv.addEventListener('pointerdown',e=>{
+  if(active!==null)return; // 한 번에 한 손가락만 (손바닥 닿아도 엉키지 않게)
+  if(st.fill){snap();const p=pt(e);flood(p.x,p.y);return}
+  active=e.pointerId;cv.setPointerCapture(e.pointerId);snap();
+  last=pt(e);mid=last;
+  ctx.fillStyle=st.erase?'#fff':st.color;ctx.beginPath();ctx.arc(last.x,last.y,width(e)/2,0,Math.PI*2);ctx.fill();
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId!==active)return;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of evs){const p=pt(ev);const m={x:(last.x+p.x)/2,y:(last.y+p.y)/2};stroke(mid,last,m,width(ev));last=p;mid=m}
+});
+const end=e=>{if(e.pointerId!==active)return;stroke(mid,last,last,width(e));active=null};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+// 저장하기: 이 태블릿 브라우저 안에 최대 8장 보관 (아래 줄에 작은 그림으로 보여요)
+const KEY='ssuk-saved';const shelfEl=document.getElementById('shelf');
+let saved=[];try{saved=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+function persist(){while(true){try{localStorage.setItem(KEY,JSON.stringify(saved));return}catch(e){if(saved.length<=1)return;saved.pop()}}}
+function drawShelf(){shelfEl.innerHTML='';saved.forEach((src,i)=>{const b=document.createElement('button');b.className='th';b.setAttribute('aria-label','저장한 그림 '+(i+1));b.style.backgroundImage='url('+src+')';b.onclick=()=>openView(i);shelfEl.appendChild(b)})}
+saveB.onclick=()=>{const k=Math.min(1,1400/cv.width),t=document.createElement('canvas');t.width=Math.round(cv.width*k);t.height=Math.round(cv.height*k);
+  t.getContext('2d').drawImage(cv,0,0,t.width,t.height);saved.unshift(t.toDataURL('image/jpeg',.82));saved=saved.slice(0,8);persist();drawShelf();
+  saveB.classList.remove('pop');void saveB.offsetWidth;saveB.classList.add('pop');};
+const view=document.getElementById('view'),big=document.getElementById('big');let cur=-1;
+function openView(i){cur=i;big.src=saved[i];view.classList.add('show')}
+const vDown=document.getElementById('vDown'),vTip=document.getElementById('vTip');let dl=null;
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}if(!dl)dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};if(dl){vDown.hidden=false;vTip.textContent='연필: 이어서 그리기 · 파랑: 태블릿에 사진으로 저장 · 휴지통: 버리기'}})();
+vDown.onclick=async()=>{if(!dl)return;try{const blob=await (await fetch(saved[cur])).blob();
+  const d=new Date(),f='그림_'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'.jpg';
+  await dl.save({filename:f,data:blob});vTip.textContent='태블릿에 저장했어요!'}catch(e){const c=e&&e.code;
+  vTip.textContent=c==='declined'?'저장을 취소했어요.':c==='rate_limited'?'잠깐 뒤에 다시 눌러 주세요.':'여기서는 사진 저장이 안 돼요.';if(c==='unavailable'||c==='host_unavailable'||c==='not_granted')vDown.hidden=true}};
+document.getElementById('vClose').onclick=()=>view.classList.remove('show');
+document.getElementById('vDel').onclick=()=>{saved.splice(cur,1);persist();drawShelf();view.classList.remove('show')};
+document.getElementById('vLoad').onclick=()=>{const im=new Image();im.onload=()=>{snap();ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  const k=Math.min(cv.width/im.width,cv.height/im.height);ctx.drawImage(im,(cv.width-im.width*k)/2,(cv.height-im.height*k)/2,im.width*k,im.height*k);view.classList.remove('show')};im.src=saved[cur]};
+drawShelf();
+
+// 다 지우기: 한 번 더 묻기
+const ask=document.getElementById('ask');
+clr.onclick=()=>ask.classList.add('show');
+document.getElementById('no').onclick=()=>ask.classList.remove('show');
+document.getElementById('yes').onclick=()=>{snap();ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ask.classList.remove('show')};
+
+// 전체 화면
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const sync=()=>document.body.classList.toggle('full',isFull());
+document.getElementById('fs').onclick=()=>{try{if(isFull())(document.exitFullscreen||document.webkitExitFullscreen).call(document)?.catch?.(()=>{});else{const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'})?.catch?.(()=>{})}}catch(e){}};
+addEventListener('fullscreenchange',sync);addEventListener('webkitfullscreenchange',sync);
+}
+</script>
+
+</body></html>
