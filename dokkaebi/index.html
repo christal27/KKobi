@@ -684,4 +684,9 @@ newGame();
 render();
 </script>
 
+<!-- 우리 반 놀이판으로 돌아가기 -->
+<style>#uribanHome{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top,0px));z-index:2147483000;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#FFE680,#FFB800 75%);border:4px solid #3B2150;box-shadow:inset 0 -5px 0 rgba(0,0,0,.16),0 5px 0 #3B2150;text-decoration:none;-webkit-tap-highlight-color:transparent}
+#uribanHome:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.16),0 1px 0 #3B2150}
+#uribanHome svg{width:30px;height:30px}</style>
+<a id="uribanHome" href="../play/" aria-label="우리 반 놀이판으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="#fff" stroke="#3B2150" stroke-width="1.8" stroke-linejoin="round"/></svg></a>
 </body></html>
