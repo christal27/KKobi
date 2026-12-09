@@ -380,7 +380,7 @@ function playInit(){const L=pLane;L.reset(true);P.turn='r';P.k=0;P.busy=false;P.
   benchLook();guard(L.badge('빨강 차례!','r'));
   sayPlay('팀마다 돌이 4개씩 있어요. 빨강 돌을 눌러서 출발해 보세요!');}
 const FRIC=420;
-function physics(L,list){const a=L.a,id=a.id,r=L.SR,X0=10+r,X1=990-r,Y0=80+r,Y1=360-r;
+function physics(L,list){const a=L.a,id=a.id,r=L.SR;list=list.filter(o=>!o.out);
   list.forEach(o=>{o.vx=o.vx||0;o.vy=o.vy||0;});
   return new Promise((res,rej)=>{let last=performance.now(),quiet=0;
     const f=now=>{if(id!==a.id){rej(CANCEL);return;}
@@ -389,9 +389,11 @@ function physics(L,list){const a=L.a,id=a.id,r=L.SR,X0=10+r,X1=990-r,Y0=80+r,Y1=
         for(const o of list){const sp=Math.hypot(o.vx,o.vy);if(sp<=0)continue;
           const ns=Math.max(0,sp-FRIC*dt),q=ns/sp;o.vx*=q;o.vy*=q;
           let x=o.x+o.vx*dt,y=o.y+o.vy*dt;
-          if(x<X0){x=X0;o.vx=-o.vx*.5;}if(x>X1){x=X1;o.vx=-o.vx*.5;}
-          if(y<Y0){y=Y0;o.vy=-o.vy*.5;}if(y>Y1){y=Y1;o.vy=-o.vy*.5;}
-          o.rot+=ns*dt*.6;o.pos(x,y);}
+          o.rot+=ns*dt*.6;o.pos(x,y);
+          if(x<10||x>990||y<80||y>360){o.out=true;o.vx=0;o.vy=0;
+            const px=Math.min(930,Math.max(70,x)),py=Math.min(330,Math.max(110,y)),pp=new Pop(L.fx,px,py,'아웃!',34,'#E5263A');
+            guard(Promise.all([a.fade(o.g,1,0,350),a.popIn(pp)]).then(()=>a.wait(500)).then(()=>a.fade(pp.g,1,0,300)).then(()=>{pp.g.remove();o.g.style.display='none';}));}}
+        list=list.filter(o=>!o.out);
         for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const p=list[i],q=list[j];
           let dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);if(d>=2*r||d===0)continue;
           const nx=dx/d,ny=dy/d,ov=(2*r-d)/2;p.pos(p.x-nx*ov,p.y-ny*ov);q.pos(q.x+nx*ov,q.y+ny*ov);
@@ -414,7 +416,7 @@ async function throwStone(c,s){const L=pLane,a=L.a;if(P.busy||P.k>=GOALS.length)
   if(P.k>=GOALS.length){hl(2);sayPlay('돌을 다 보냈어요. 한 판 끝!');await L.badge('한 판 끝!');$('#playCount').hidden=false;return;}
   sayPlay(`이번엔 ${COL[P.turn].name} 차례! ${COL[P.turn].name} 돌을 눌러 보세요.`);await L.badge(`${COL[P.turn].name} 차례!`,P.turn);}
 async function countRun(L,sent,say){const a=L.a,HX=L.HX,CY=L.CY,R=L.HR,INK='#3B2150';
-  const all=sent.map(o=>({c:o.c,st:o.st,d:Math.hypot(o.st.x-HX,o.st.y-CY)}));
+  const all=sent.filter(o=>!o.st.out).map(o=>({c:o.c,st:o.st,d:Math.hypot(o.st.x-HX,o.st.y-CY)}));
   const ins=all.filter(o=>o.d<=R).sort((p,q)=>p.d-q.d),outs=all.filter(o=>o.d>R);
   await L.badge('점수 세기!');
   if(outs.length){say('과녁 밖으로 나간 돌은 세지 않아요. 잘 가~');
