@@ -331,9 +331,9 @@ class Lane{
     Object.assign(this,{CY:220,HX:790,HR:130,SR:26});
     el('rect',{x:10,y:80,width:980,height:280,rx:30,fill:'#EAF4FD',stroke:'#BCD6EE','stroke-width':3},s);
     for(let i=0;i<5;i++)el('line',{x1:200+i*95,y1:120+i*45,x2:250+i*95,y2:110+i*45,stroke:'#FFFFFF','stroke-width':4,'stroke-linecap':'round',opacity:.9},s);
-    el('line',{x1:120,y1:90,x2:120,y2:350,stroke:'#3B2150','stroke-width':6,'stroke-linecap':'round'},s);
-    el('text',{x:120,y:400,'text-anchor':'middle','font-size':24,'font-weight':700,fill:'#6A5A84'},s).textContent='출발선';
-    el('text',{x:175,y:400,'font-size':22,'font-weight':700,fill:'#6A5A84'},s).textContent='→ 이쪽으로 밀어요';
+    const SX=this.startX||120;el('line',{x1:SX,y1:90,x2:SX,y2:350,stroke:'#3B2150','stroke-width':6,'stroke-linecap':'round'},s);
+    el('text',{x:SX,y:400,'text-anchor':'middle','font-size':24,'font-weight':700,fill:'#6A5A84'},s).textContent='출발선';
+    el('text',{x:SX+55,y:400,'font-size':22,'font-weight':700,fill:'#6A5A84'},s).textContent='→ 이쪽으로 밀어요';
     house(s,this.HX,this.CY,this.HR);
     this.stL=el('g',{},s);this.fx=el('g',{},s);
     this.bd=el('g',{opacity:0},s);
@@ -453,7 +453,7 @@ $('#playCount').onclick=()=>{$('#playCount').hidden=true;guard(playCount());};
 /* 컬링 게임 */
 const sayGame=sayer($('#sayGame')),gLane=new Lane($('#svGame'),sayGame);gLane.vb='0 14 1000 400';
 const G={turn:'r',k:0,sent:[],cur:null,ready:false,drag:false,ans:{w:null,n:null},res:null,guide:null};
-const GMAX=8,PULL=170,VK=6;
+const GMAX=8,PULL=130,VK=7.6;gLane.startX=300;
 function gPt(e){const sv=$('#svGame'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse());}
 function gBench(){['r','y'].forEach(c=>gLane.bench[c].forEach(s=>s.g.setAttribute('opacity',c===G.turn?1:.4)));}
 function gInit(){const L=gLane;L.reset(true);Object.assign(G,{turn:'r',k:0,sent:[],cur:null,ready:false,drag:false,ans:{w:null,n:null},res:null});
@@ -461,7 +461,7 @@ function gInit(){const L=gLane;L.reset(true);Object.assign(G,{turn:'r',k:0,sent:
   G.guide=el('g',{},L.svg);gNext();}
 function gNext(){const L=gLane,c=G.turn,arr=L.bench[c];gBench();
   const s=arr.pop();s.g.setAttribute('opacity',1);G.cur=s;
-  L.a.move(s,70,L.CY,450,EIO).then(()=>{G.ready=true;},()=>{});
+  L.a.move(s,250,L.CY,450,EIO).then(()=>{G.ready=true;},()=>{});
   sayGame(`${COL[c].name} 차례! 돌을 뒤로 당겼다가 놓아요.`);guard(L.badge(`${COL[c].name} 차례!`,c));}
 function gDraw(v){const gd=G.guide;gd.innerHTML='';if(!v)return;const s=G.cur,{dx,dy,pw}=v;
   el('line',{x1:s.x,y1:s.y,x2:s.x-dx,y2:s.y-dy,stroke:'#3B2150','stroke-width':5,'stroke-linecap':'round','stroke-dasharray':'6 8'},gd);
