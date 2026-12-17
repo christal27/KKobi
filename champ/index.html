@@ -43,7 +43,7 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 #pTeams h1{font-size:clamp(34px,5.6vmin,70px)}
 .teams{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(12px,2vh,24px) clamp(10px,1.6vw,22px);align-items:stretch}
 .tcard{background:#fff;border:5px solid var(--out);border-radius:28px;box-shadow:0 8px 0 var(--out);padding:clamp(10px,1.8vh,20px) clamp(12px,1.6vw,22px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;gap:10px 16px;align-items:center;border-top:18px solid var(--c)}
-.tcard .st{grid-row:1/3;width:clamp(54px,9vmin,110px);height:clamp(54px,9vmin,110px)}
+.tcard .st{grid-row:1/3;width:clamp(76px,14vmin,150px);height:clamp(76px,14vmin,150px)}
 .tcard input{width:100%;border:4px solid var(--out);border-radius:18px;padding:.15em .5em;background:#F6F2FD;outline:none}
 .tcard input:focus{background:#FFF7CC;border-color:var(--c2)}
 .tcard .nm{font-size:clamp(24px,4vmin,48px)}
@@ -64,7 +64,7 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 .side .vs{width:clamp(42px,5.6vmin,64px);height:clamp(42px,5.6vmin,64px);font-size:clamp(16px,2.3vmin,24px)}
 .box{position:relative;background:#fff;border:5px solid var(--out);border-radius:26px;box-shadow:0 8px 0 var(--out);padding:clamp(6px,1.2vh,14px) clamp(8px,1vw,16px) clamp(8px,1.2vh,14px);display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.6vh,8px);text-align:center;transition:opacity .4s,filter .4s,box-shadow .3s,border-color .3s;border-top:16px solid var(--c,#D9CCF0)}
 .box .hd{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
-.box .st{flex:none;width:clamp(28px,4.4vmin,50px);height:clamp(28px,4.4vmin,50px)}
+.box .st{flex:none;width:clamp(36px,6vmin,66px);height:clamp(36px,6vmin,66px)}
 .box .nm{font-size:clamp(22px,3.8vmin,46px);line-height:1.15;white-space:nowrap;overflow:hidden}
 .box .mb{font-size:clamp(14px,2vmin,22px);color:var(--mut);line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
 .box .mb:empty{display:none}
@@ -111,7 +111,7 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 @keyframes trin{from{transform:scale(.2) rotate(-25deg);opacity:0}}
 .cbox .lab{font-size:clamp(40px,8vmin,96px);color:var(--ink);background:radial-gradient(circle at 50% 25%,#FFE680,#FFB800 80%);border:6px solid var(--out);border-radius:999px;padding:0 .7em;box-shadow:0 9px 0 var(--out)}
 .cbox .tn{font-size:clamp(54px,12vmin,150px);line-height:1.1;background:#fff;border:6px solid var(--out);border-radius:36px;padding:.05em .5em;box-shadow:0 0 0 8px var(--red),0 12px 0 var(--out);display:flex;align-items:center;gap:.25em;word-break:keep-all}
-.cbox .tn .st{width:.9em;height:.9em;flex:none}
+.cbox .tn .st{width:1.1em;height:1.1em;flex:none}
 .cbox .tm{font-size:clamp(24px,4.4vmin,50px);color:#fff;max-width:90vw}
 .cf{position:absolute;top:-30px;width:16px;height:24px;border-radius:4px;animation:fall linear forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
@@ -163,10 +163,24 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const COLORS=[
-  {c:'#E8141B',s:'#8A0A0E'},{c:'#FFD600',s:'#A88600'},{c:'#2A7DE1',s:'#14427E'},{c:'#22B455',s:'#0E6A2E'},{c:'#FF8A1F',s:'#A44E00'},{c:'#F0408E',s:'#8E1450'}];
-const KEY='kkobi-champ-v2';
+  {c:'#FFB3CF',s:'#B8406E'},{c:'#B07A4A',s:'#6E4420'},{c:'#FFA62B',s:'#A85E00'},{c:'#2F3A56',s:'#2F3A56'},{c:'#A9B3BF',s:'#55606C'},{c:'#9A5B2E',s:'#6A3A16'}];
+const KEY='kkobi-champ-v2';/* 동물 팀 */
 const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
+
+const ANI=['토끼','곰','호랑이','펭귄','고양이','강아지'];
+const EYES=(y=52,dx=14,cx=50)=>`<circle cx="${cx-dx}" cy="${y}" r="5.5" fill="#3B2150"/><circle cx="${cx+dx}" cy="${y}" r="5.5" fill="#3B2150"/><circle cx="${cx-dx+2}" cy="${y-2}" r="1.8" fill="#fff"/><circle cx="${cx+dx+2}" cy="${y-2}" r="1.8" fill="#fff"/>`;
+const CHEEK=(y=64)=>`<ellipse cx="28" cy="${y}" rx="6" ry="4" fill="#FF8FB0" opacity=".7"/><ellipse cx="72" cy="${y}" rx="6" ry="4" fill="#FF8FB0" opacity=".7"/>`;
+const O='stroke="#3B2150" stroke-width="4" stroke-linejoin="round"';
+const ANIMAL_ART=[
+ /* 토끼 */ `<ellipse cx="36" cy="24" rx="9" ry="24" fill="#fff" ${O}/><ellipse cx="64" cy="24" rx="9" ry="24" fill="#fff" ${O}/><ellipse cx="36" cy="26" rx="4" ry="16" fill="#FFB3CF"/><ellipse cx="64" cy="26" rx="4" ry="16" fill="#FFB3CF"/><ellipse cx="50" cy="62" rx="34" ry="30" fill="#fff" ${O}/>${EYES(58)}${CHEEK(70)}<path d="M45 66 Q50 71 55 66" fill="#FF8FB0" ${O} stroke-width="3"/><path d="M50 69 V76 M50 76 Q45 81 41 77 M50 76 Q55 81 59 77" fill="none" stroke="#3B2150" stroke-width="3" stroke-linecap="round"/>`,
+ /* 곰 */ `<circle cx="22" cy="28" r="14" fill="#B07A4A" ${O}/><circle cx="78" cy="28" r="14" fill="#B07A4A" ${O}/><circle cx="22" cy="28" r="6" fill="#E8B888"/><circle cx="78" cy="28" r="6" fill="#E8B888"/><circle cx="50" cy="56" r="38" fill="#B07A4A" ${O}/>${EYES(48)}<ellipse cx="50" cy="68" rx="17" ry="13" fill="#E8C9A0" ${O} stroke-width="3"/><ellipse cx="50" cy="62" rx="6" ry="4.5" fill="#3B2150"/><path d="M50 66 V72 M43 73 Q50 78 57 73" fill="none" stroke="#3B2150" stroke-width="3" stroke-linecap="round"/>`,
+ /* 호랑이 */ `<path d="M16 32 L20 10 L38 22 Z" fill="#FFA62B" ${O}/><path d="M84 32 L80 10 L62 22 Z" fill="#FFA62B" ${O}/><circle cx="50" cy="56" r="38" fill="#FFA62B" ${O}/><path d="M50 18 V30 M40 20 L43 30 M60 20 L57 30 M12 52 H24 M13 62 L24 60 M88 52 H76 M87 62 L76 60" stroke="#3B2150" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="70" rx="20" ry="14" fill="#fff" ${O} stroke-width="3"/>${EYES(50)}<path d="M44 63 L56 63 L50 69 Z" fill="#FF6F91" ${O} stroke-width="3"/><path d="M50 69 V73 M42 74 Q50 79 58 74" fill="none" stroke="#3B2150" stroke-width="3" stroke-linecap="round"/>`,
+ /* 펭귄 */ `<ellipse cx="50" cy="54" rx="38" ry="38" fill="#2F3A56" ${O}/><path d="M50 40 C34 26 18 40 20 58 C22 78 38 88 50 88 C62 88 78 78 80 58 C82 40 66 26 50 40 Z" fill="#fff" stroke="#3B2150" stroke-width="3"/>${EYES(54,13)}<path d="M41 64 L59 64 L50 75 Z" fill="#FFB800" ${O} stroke-width="3"/>${CHEEK(70)}`,
+ /* 고양이 */ `<path d="M18 40 L20 8 L44 24 Z" fill="#A9B3BF" ${O}/><path d="M82 40 L80 8 L56 24 Z" fill="#A9B3BF" ${O}/><path d="M24 32 L25 17 L36 25 Z" fill="#FFB3CF"/><path d="M76 32 L75 17 L64 25 Z" fill="#FFB3CF"/><ellipse cx="50" cy="58" rx="38" ry="34" fill="#A9B3BF" ${O}/>${EYES(54)}${CHEEK(68)}<path d="M46 63 L54 63 L50 67 Z" fill="#FF6F91" ${O} stroke-width="2.5"/><path d="M50 67 Q46 73 41 70 M50 67 Q54 73 59 70" fill="none" stroke="#3B2150" stroke-width="3" stroke-linecap="round"/><path d="M8 60 L28 63 M8 70 L28 68 M92 60 L72 63 M92 70 L72 68" stroke="#3B2150" stroke-width="2.5" stroke-linecap="round"/>`,
+ /* 강아지 */ `<circle cx="50" cy="54" r="36" fill="#F3D3A0" ${O}/><path d="M22 26 C6 30 6 62 16 70 C26 66 28 44 30 32 Z" fill="#9A5B2E" ${O}/><path d="M78 26 C94 30 94 62 84 70 C74 66 72 44 70 32 Z" fill="#9A5B2E" ${O}/><ellipse cx="64" cy="46" rx="10" ry="9" fill="#C68A55"/>${EYES(50)}<ellipse cx="50" cy="66" rx="14" ry="10" fill="#fff" ${O} stroke-width="3"/><ellipse cx="50" cy="61" rx="6.5" ry="4.5" fill="#3B2150"/><path d="M50 65 V69 M43 70 Q50 75 57 70" fill="none" stroke="#3B2150" stroke-width="3" stroke-linecap="round"/><path d="M46 74 Q50 84 54 74" fill="#FF6F91" ${O} stroke-width="2.5"/>`
+];
+function animalSVG(i,cls='st'){return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${ANIMAL_ART[i]}</svg>`;}
 function stoneSVG(i,cls='st'){const k=COLORS[i];
   return `<svg class="${cls}" viewBox="-50 -50 100 100" aria-hidden="true"><circle cy="7" r="44" fill="rgba(59,33,80,.25)"/><circle r="44" fill="${k.c}" stroke="#3B2150" stroke-width="5"/><circle r="28" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="4"/><rect x="-24" y="-8" width="48" height="16" rx="8" fill="#fff" stroke="#3B2150" stroke-width="3.5"/></svg>`;}
 const TROPHY=`<path d="M22 24 C2 22 2 62 30 64" fill="none" stroke="#3B2150" stroke-width="13" stroke-linecap="round"/><path d="M22 24 C2 22 2 62 30 64" fill="none" stroke="#FFC928" stroke-width="6" stroke-linecap="round"/>
@@ -203,7 +217,7 @@ const FROM={w1:'m1',w2:'m2',f1:'s1',f2:'s2'};
 const matchOf=s=>MATCH[s];
 function teamOf(s){if(s in SLOT_T)return SLOT_T[s];const m=FROM[s],w=m&&S.w[m];return w?teamOf(w):null;}
 function clearFrom(slot){if(!slot)return;S.sc[slot]=0;const m=MATCH[slot];if(S.w[m]){S.w[m]=null;clearFrom(OUT[m]);}}
-const tname=i=>S.teams[i].name.trim()||`${i+1}팀`;
+const tname=i=>S.teams[i].name.trim()||`${ANI[i]}팀`;
 
 /* 페이지 */
 function show(id){$$('.page').forEach(p=>p.classList.toggle('on',p.id===id));if(id==='pBoard'){render();}}
@@ -212,7 +226,7 @@ function show(id){$$('.page').forEach(p=>p.classList.toggle('on',p.id===id));if(
 function buildTeams(){
   const box=$('#teamCards');let h='';
   [0,1,2,3,4,5].forEach(i=>{const k=COLORS[i];
-    h+=`<div class="tcard" style="--c:${k.c};--c2:${k.s}">${stoneSVG(i)}<input class="nm" data-i="${i}" data-f="name" maxlength="12" placeholder="${i+1}팀 이름" value="${esc(S.teams[i].name)}" enterkeyhint="next" autocomplete="off"><input class="mb" data-i="${i}" data-f="members" maxlength="60" placeholder="팀원" value="${esc(S.teams[i].members)}" enterkeyhint="next" autocomplete="off"></div>`;
+    h+=`<div class="tcard" style="--c:${k.c};--c2:${k.s}">${animalSVG(i)}<input class="nm" data-i="${i}" data-f="name" maxlength="12" placeholder="${ANI[i]}팀" value="${esc(S.teams[i].name)}" enterkeyhint="next" autocomplete="off"><input class="mb" data-i="${i}" data-f="members" maxlength="60" placeholder="팀원" value="${esc(S.teams[i].members)}" enterkeyhint="next" autocomplete="off"></div>`;
   });
   box.innerHTML=h;
   box.querySelectorAll('input').forEach(inp=>{
@@ -239,7 +253,7 @@ function boxHTML(s){
   if(!W)btn=`<button class="btn y wb" data-act="win" data-s="${s}">${CROWN_SM}이겼다</button>`;
   else if(W===s)btn=`<button class="btn alt ub" data-act="undo" data-s="${s}">되돌리기</button>`;
   const nm=tname(ti),fs='';
-  return {cls:'box '+st,c:k.c,html:`${CROWN}${m==='f'?trophySVG('trb')+'<div class="clab">우승</div>':''}<div class="hd">${stoneSVG(ti)}<div class="nm"${fs}>${esc(nm)}</div></div><div class="mb">${mem}</div>
+  return {cls:'box '+st,c:k.c,html:`${CROWN}${m==='f'?trophySVG('trb')+'<div class="clab">우승</div>':''}<div class="hd">${animalSVG(ti)}<div class="nm"${fs}>${esc(nm)}</div></div><div class="mb">${mem}</div>
   <div class="ctl"><div class="sc"><button data-act="minus" data-s="${s}" aria-label="1점 빼기">−</button><b>${S.sc[s]}</b><button data-act="plus" data-s="${s}" aria-label="1점 더하기">+</button></div>${btn}</div>`};
 }
 function render(){
@@ -289,7 +303,7 @@ $('#board').addEventListener('click',e=>{const b=e.target.closest('button[data-a
 
 /* 우승 화면 */
 function champ(){const f=S.w.f;if(!f)return;const ti=teamOf(f),w=$('#winBox');
-  w.innerHTML=`${trophySVG()}<div class="lab">우승</div><div class="tn">${stoneSVG(ti)}<span>${esc(tname(ti))}</span></div><div class="tm">${esc(S.teams[ti].members.trim())}</div>`;
+  w.innerHTML=`${trophySVG()}<div class="lab">우승</div><div class="tn">${animalSVG(ti)}<span>${esc(tname(ti))}</span></div><div class="tm">${esc(S.teams[ti].members.trim())}</div>`;
   const cols=['#E8141B','#FFD600','#2A7DE1','#22B455','#FF8FC4','#fff'];
   for(let i=0;i<120;i++){const c=document.createElement('i');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];
     c.style.animationDuration=(2.4+Math.random()*2.6)+'s';c.style.animationDelay=(Math.random()*1.6)+'s';c.style.transform=`rotate(${Math.random()*180}deg)`;w.appendChild(c);}
