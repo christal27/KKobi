@@ -41,13 +41,13 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 #pTeams{gap:clamp(10px,2vh,22px)}
 .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
 #pTeams h1{font-size:clamp(34px,5.6vmin,70px)}
-.teams{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:clamp(12px,2vh,24px) clamp(10px,1.6vw,22px);align-items:stretch}
+.teams{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(12px,2vh,24px) clamp(10px,1.6vw,22px);align-items:stretch}
 .tcard{background:#fff;border:5px solid var(--out);border-radius:28px;box-shadow:0 8px 0 var(--out);padding:clamp(10px,1.8vh,20px) clamp(12px,1.6vw,22px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;gap:10px 16px;align-items:center;border-top:18px solid var(--c)}
-.tcard .st{grid-row:1/3;width:clamp(64px,11vmin,130px);height:clamp(64px,11vmin,130px)}
+.tcard .st{grid-row:1/3;width:clamp(54px,9vmin,110px);height:clamp(54px,9vmin,110px)}
 .tcard input{width:100%;border:4px solid var(--out);border-radius:18px;padding:.15em .5em;background:#F6F2FD;outline:none}
 .tcard input:focus{background:#FFF7CC;border-color:var(--c2)}
-.tcard .nm{font-size:clamp(28px,4.6vmin,56px)}
-.tcard .mb{font-size:clamp(20px,3vmin,34px)}
+.tcard .nm{font-size:clamp(24px,4vmin,48px)}
+.tcard .mb{font-size:clamp(18px,2.7vmin,30px)}
 .tcard input::placeholder{color:#B9AED0}
 .vs{align-self:center;justify-self:center;display:grid;place-items:center;width:clamp(54px,8vmin,88px);height:clamp(54px,8vmin,88px);border-radius:50%;background:var(--ink);color:#FFD600;font-size:clamp(20px,3.2vmin,34px);border:4px solid #fff;box-shadow:0 5px 0 rgba(59,33,80,.5);letter-spacing:-1px}
 .save{align-self:center}
@@ -58,23 +58,22 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 .bar h1{font-size:clamp(28px,4.6vmin,56px);border-width:5px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14),0 7px 0 var(--out)}
 .bar .sp{flex:1}
 .bar .btn{min-height:50px;font-size:clamp(16px,2vmin,22px);padding:4px 18px}
-.board{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:clamp(36px,4vw,64px);padding:8px 4px 12px}
+.board{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:clamp(26px,3vw,48px);padding:8px 4px 12px}
 #lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
 .side{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.6vh,18px)}
-.side .vs{width:clamp(46px,6.5vmin,72px);height:clamp(46px,6.5vmin,72px);font-size:clamp(18px,2.6vmin,28px)}
-.mid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"f1 vf f2";align-content:center;align-items:center;gap:clamp(30px,6vh,70px) clamp(8px,1vw,14px)}
-#f1{grid-area:f1}#f2{grid-area:f2}#vf{grid-area:vf}
+.side .vs{width:clamp(42px,5.6vmin,64px);height:clamp(42px,5.6vmin,64px);font-size:clamp(16px,2.3vmin,24px)}
 .box{position:relative;background:#fff;border:5px solid var(--out);border-radius:26px;box-shadow:0 8px 0 var(--out);padding:clamp(6px,1.2vh,14px) clamp(8px,1vw,16px) clamp(8px,1.2vh,14px);display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.6vh,8px);text-align:center;transition:opacity .4s,filter .4s,box-shadow .3s,border-color .3s;border-top:16px solid var(--c,#D9CCF0)}
 .box .hd{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
-.box .st{flex:none;width:clamp(34px,5.5vmin,62px);height:clamp(34px,5.5vmin,62px)}
-.box .nm{font-size:clamp(26px,4.6vmin,58px);line-height:1.15;white-space:nowrap;overflow:hidden}
-.box .mb{font-size:clamp(15px,2.2vmin,26px);color:var(--mut);line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+.box .st{flex:none;width:clamp(28px,4.4vmin,50px);height:clamp(28px,4.4vmin,50px)}
+.box .nm{font-size:clamp(22px,3.8vmin,46px);line-height:1.15;white-space:nowrap;overflow:hidden}
+.box .mb{font-size:clamp(14px,2vmin,22px);color:var(--mut);line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
 .box .mb:empty{display:none}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px}
 .sc{display:flex;align-items:center;gap:clamp(6px,1vw,14px)}
-.sc b{min-width:1.3em;font-size:clamp(46px,8vmin,100px);line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
-.sc button{flex:none;width:clamp(44px,6.4vmin,70px);height:clamp(44px,6.4vmin,70px);border-radius:50%;border:4px solid var(--out);background:radial-gradient(circle at 50% 30%,#fff,#E9E2F7 75%);box-shadow:0 4px 0 var(--out);font-size:clamp(26px,4vmin,42px);line-height:1;padding:0;display:grid;place-items:center}
+.sc b{min-width:1.3em;font-size:clamp(38px,6.6vmin,80px);line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.sc button{flex:none;width:clamp(42px,5.6vmin,62px);height:clamp(42px,5.6vmin,62px);border-radius:50%;border:4px solid var(--out);background:radial-gradient(circle at 50% 30%,#fff,#E9E2F7 75%);box-shadow:0 4px 0 var(--out);font-size:clamp(26px,4vmin,42px);line-height:1;padding:0;display:grid;place-items:center}
 .sc button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--out)}
-.box .wb{min-height:46px;font-size:clamp(17px,2.4vmin,26px);padding:2px 20px;display:inline-flex;align-items:center;gap:6px}
+.box .wb{min-height:44px;font-size:clamp(16px,2.2vmin,24px);padding:2px 16px;display:inline-flex;align-items:center;gap:6px}
 .box .wb svg{width:1.3em;height:1.3em}
 .box .ub{min-height:40px;font-size:clamp(14px,1.8vmin,18px);padding:0 14px}
 .box.win{border-color:var(--red);border-top-color:var(--c);box-shadow:0 0 0 6px var(--red),0 10px 0 var(--out);animation:winpop .6s}
@@ -82,7 +81,7 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 .box .trb,.box .clab{display:none}
 .box.champ{border-color:#FFB800;border-top-color:var(--c);animation:glow 1.3s ease-in-out infinite alternate}
 .box.champ .crown{display:none!important}
-.box.champ .trb{display:block;position:absolute;top:clamp(-120px,-13vmin,-70px);left:50%;width:clamp(70px,11vmin,130px);height:auto;transform:translateX(-50%);animation:trin .9s cubic-bezier(.3,1.5,.5,1) both;filter:drop-shadow(0 0 14px #FFF3A0)}
+.box.champ .trb{display:block;width:clamp(46px,7vmin,84px);height:auto;margin-top:-4px;animation:trin .9s cubic-bezier(.3,1.5,.5,1) both;filter:drop-shadow(0 0 14px #FFF3A0)}
 .box.champ .clab{display:block;font-size:clamp(22px,3.4vmin,38px);line-height:1.2;background:radial-gradient(circle at 50% 25%,#FFE680,#FFB800 80%);border:4px solid var(--out);border-radius:999px;padding:0 22px;margin-top:4px}
 @keyframes glow{from{box-shadow:0 0 0 6px #FFC928,0 0 24px 8px rgba(255,220,60,.7),0 10px 0 var(--out)}to{box-shadow:0 0 0 10px #FFE680,0 0 70px 30px rgba(255,236,110,1),0 10px 0 var(--out)}}
 #lines .rays{animation:spin 9s linear infinite}
@@ -91,18 +90,18 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 .box.win .crown{display:block;animation:crown .7s cubic-bezier(.3,1.6,.5,1)}
 @keyframes winpop{40%{transform:scale(1.06)}}
 @keyframes crown{from{transform:translateY(-40px) rotate(-30deg) scale(.3);opacity:0}}
-.box.empty{border-style:dashed;border-top:5px dashed var(--out);background:rgba(255,255,255,.55);justify-content:center;min-height:clamp(150px,24vh,260px)}
-.box.empty .q{font-size:clamp(60px,10vmin,120px);color:#fff;-webkit-text-stroke:4px var(--out);line-height:1}
-#vf{align-self:center}
+.box.empty{border-style:dashed;border-top:5px dashed var(--out);background:rgba(255,255,255,.55);justify-content:center;min-height:clamp(110px,20vh,220px)}
+.box.empty .q{font-size:clamp(48px,8vmin,100px);color:#fff;-webkit-text-stroke:4px var(--out);line-height:1}
 
 @media (orientation:portrait){
-  .board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(36px,4.5vh,64px)}
+  .board{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(24px,3vh,44px)}
+  .box{padding-top:4px;padding-bottom:6px;border-top-width:10px}
+  .box.empty{min-height:0;height:100%}
   .side{flex-direction:row;align-items:center}
   .side .box{flex:1}
-  .mid{gap:clamp(14px,2.5vw,30px)}
-  .teams{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;align-content:center}
-  .teams .vs{display:none}
-  .tcard:nth-of-type(3){margin-top:18px}
+  .teams{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tcard{grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center}
+  .tcard .st{grid-row:auto}
 }
 
 /* 우승 */
@@ -150,11 +149,11 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
   </div>
   <div class="board" id="board">
     <svg id="lines"></svg>
-    <div class="side" id="sideL"><div class="box" id="A"></div><div class="vs">VS</div><div class="box" id="B"></div></div>
-    <div class="mid">
-      <div class="box" id="f1"></div><div class="vs" id="vf">VS</div><div class="box" id="f2"></div>
-    </div>
-    <div class="side" id="sideR"><div class="box" id="C"></div><div class="vs">VS</div><div class="box" id="D"></div></div>
+    <div class="side"><div class="box" id="B"></div><div class="vs">VS</div><div class="box" id="C"></div></div>
+    <div class="side"><div class="box" id="A"></div><div class="vs">VS</div><div class="box" id="w1"></div></div>
+    <div class="side"><div class="box" id="f1"></div><div class="vs">VS</div><div class="box" id="f2"></div></div>
+    <div class="side"><div class="box" id="D"></div><div class="vs">VS</div><div class="box" id="w2"></div></div>
+    <div class="side"><div class="box" id="E"></div><div class="vs">VS</div><div class="box" id="F"></div></div>
   </div>
 </section>
 
@@ -164,8 +163,8 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const COLORS=[
-  {c:'#E8141B',s:'#8A0A0E'},{c:'#FFD600',s:'#A88600'},{c:'#2A7DE1',s:'#14427E'},{c:'#22B455',s:'#0E6A2E'}];
-const KEY='kkobi-champ-v1';
+  {c:'#E8141B',s:'#8A0A0E'},{c:'#FFD600',s:'#A88600'},{c:'#2A7DE1',s:'#14427E'},{c:'#22B455',s:'#0E6A2E'},{c:'#FF8A1F',s:'#A44E00'},{c:'#F0408E',s:'#8E1450'}];
+const KEY='kkobi-champ-v2';
 const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
 function stoneSVG(i,cls='st'){const k=COLORS[i];
@@ -192,13 +191,18 @@ const CROWN_SM=`<svg viewBox="0 0 100 80" aria-hidden="true"><path d="M8 26 L28 
 })();
 
 /* 상태 */
-const blank=()=>({teams:[0,1,2,3].map(()=>({name:'',members:''})),sc:{A:0,B:0,C:0,D:0,f1:0,f2:0},w:{s1:null,s2:null,f:null}});
+const ZERO=()=>({A:0,B:0,C:0,D:0,E:0,F:0,w1:0,w2:0,f1:0,f2:0}),NOW=()=>({m1:null,m2:null,s1:null,s2:null,f:null});
+const blank=()=>({teams:[0,1,2,3,4,5].map(()=>({name:'',members:''})),sc:ZERO(),w:NOW()});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||blank();}catch(e){S=blank();}
 if(!S.teams||!S.sc||!S.w)S=blank();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-const SLOT_T={A:0,B:1,C:2,D:3};
-const matchOf=s=>s==='A'||s==='B'?'s1':s==='C'||s==='D'?'s2':'f';
-function teamOf(s){if(s in SLOT_T)return SLOT_T[s];if(s==='f1')return S.w.s1?SLOT_T[S.w.s1]:null;if(s==='f2')return S.w.s2?SLOT_T[S.w.s2]:null;return null;}
+const SLOT_T={A:0,B:1,C:2,D:3,E:4,F:5};
+const MATCH={B:'m1',C:'m1',E:'m2',F:'m2',A:'s1',w1:'s1',D:'s2',w2:'s2',f1:'f',f2:'f'};
+const OUT={m1:'w1',m2:'w2',s1:'f1',s2:'f2',f:null};
+const FROM={w1:'m1',w2:'m2',f1:'s1',f2:'s2'};
+const matchOf=s=>MATCH[s];
+function teamOf(s){if(s in SLOT_T)return SLOT_T[s];const m=FROM[s],w=m&&S.w[m];return w?teamOf(w):null;}
+function clearFrom(slot){if(!slot)return;S.sc[slot]=0;const m=MATCH[slot];if(S.w[m]){S.w[m]=null;clearFrom(OUT[m]);}}
 const tname=i=>S.teams[i].name.trim()||`${i+1}팀`;
 
 /* 페이지 */
@@ -207,9 +211,9 @@ function show(id){$$('.page').forEach(p=>p.classList.toggle('on',p.id===id));if(
 /* 팀 쓰기 */
 function buildTeams(){
   const box=$('#teamCards');let h='';
-  [0,1,2,3].forEach(i=>{const k=COLORS[i];
+  [0,1,2,3,4,5].forEach(i=>{const k=COLORS[i];
     h+=`<div class="tcard" style="--c:${k.c};--c2:${k.s}">${stoneSVG(i)}<input class="nm" data-i="${i}" data-f="name" maxlength="12" placeholder="${i+1}팀 이름" value="${esc(S.teams[i].name)}" enterkeyhint="next" autocomplete="off"><input class="mb" data-i="${i}" data-f="members" maxlength="60" placeholder="팀원" value="${esc(S.teams[i].members)}" enterkeyhint="next" autocomplete="off"></div>`;
-    if(i%2===0)h+=`<div class="vs">VS</div>`;});
+  });
   box.innerHTML=h;
   box.querySelectorAll('input').forEach(inp=>{
     inp.addEventListener('input',()=>{S.teams[inp.dataset.i][inp.dataset.f]=inp.value;save();});
@@ -223,7 +227,7 @@ let resetT=0;
 $('#resetBtn').onclick=e=>{const b=e.currentTarget;
   if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='한 번 더';clearTimeout(resetT);resetT=setTimeout(()=>{b.classList.remove('warn');b.textContent='처음부터';},3000);return;}
   clearTimeout(resetT);b.classList.remove('warn');b.textContent='처음부터';
-  S.sc={A:0,B:0,C:0,D:0,f1:0,f2:0};S.w={s1:null,s2:null,f:null};drawn.clear();save();render();};
+  S.sc=ZERO();S.w=NOW();drawn.clear();save();render();};
 
 /* 현황판 */
 function boxHTML(s){
@@ -236,10 +240,10 @@ function boxHTML(s){
   else if(W===s)btn=`<button class="btn alt ub" data-act="undo" data-s="${s}">되돌리기</button>`;
   const nm=tname(ti),fs='';
   return {cls:'box '+st,c:k.c,html:`${CROWN}${m==='f'?trophySVG('trb')+'<div class="clab">우승</div>':''}<div class="hd">${stoneSVG(ti)}<div class="nm"${fs}>${esc(nm)}</div></div><div class="mb">${mem}</div>
-  <div class="sc"><button data-act="minus" data-s="${s}" aria-label="1점 빼기">−</button><b>${S.sc[s]}</b><button data-act="plus" data-s="${s}" aria-label="1점 더하기">+</button></div>${btn}`};
+  <div class="ctl"><div class="sc"><button data-act="minus" data-s="${s}" aria-label="1점 빼기">−</button><b>${S.sc[s]}</b><button data-act="plus" data-s="${s}" aria-label="1점 더하기">+</button></div>${btn}</div>`};
 }
 function render(){
-  ['A','B','C','D','f1','f2'].forEach(s=>{const el=$('#'+s),b=boxHTML(s);el.className=b.cls;el.style.setProperty('--c',b.c||'#D9CCF0');el.innerHTML=b.html;});
+  ['A','B','C','D','E','F','w1','w2','f1','f2'].forEach(s=>{const el=$('#'+s),b=boxHTML(s);el.className=b.cls;el.style.setProperty('--c',b.c||'#D9CCF0');el.innerHTML=b.html;});
   $$('#board .nm').forEach(fit);
   requestAnimationFrame(drawLines);
 }
@@ -254,7 +258,7 @@ function drawLines(){
     if(ax==='h'){const d=t.cx>f.cx;const x1=d?f.r:f.l,x2=d?t.l:t.r,xm=(x1+x2)/2;return `M${x1} ${f.cy}H${xm}V${t.cy}H${x2}`;}
     const d=t.cy>f.cy;const y1=d?f.b:f.t,y2=d?t.t:t.b,ym=(y1+y2)/2;return `M${f.cx} ${y1}V${ym}H${t.cx}V${y2}`;};
   const a1=portrait?'v':'h',a2=portrait?'h':'v';
-  const L=[['A','f1',a1],['B','f1',a1],['C','f2',a1],['D','f2',a1]];
+  const L=[['B','w1',a1],['C','w1',a1],['E','w2',a1],['F','w2',a1],['A','f1',a1],['w1','f1',a1],['D','f2',a1],['w2','f2',a1]];
   let grey='',red='';const newRed=[];
   L.forEach(([a,b,ax])=>{const p=path(a,b,ax);const m=matchOf(a);
     const on=S.w[m]===a;
@@ -272,13 +276,13 @@ function drawLines(){
 }
 addEventListener('resize',()=>{if($('#pBoard').classList.contains('on')){$$('#board .nm').forEach(fit);drawLines();}});
 // 처음 그릴 때 이미 정해진 선은 바로 보이게
-['A','B','C','D','f1','f2'].forEach(s=>{if(S.w[matchOf(s)]===s)drawn.add(s);});
+['A','B','C','D','E','F','w1','w2','f1','f2'].forEach(s=>{if(S.w[matchOf(s)]===s)drawn.add(s);});
 
 $('#board').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;const s=b.dataset.s,act=b.dataset.act,m=matchOf(s);
   if(act==='plus'){S.sc[s]=Math.min(99,S.sc[s]+1);}
   else if(act==='minus'){S.sc[s]=Math.max(0,S.sc[s]-1);}
-  else if(act==='win'){S.w[m]=s;if(m==='s1'){S.sc.f1=0;}if(m==='s2'){S.sc.f2=0;}}
-  else if(act==='undo'){S.w[m]=null;if(m==='s1'){if(S.w.f==='f1')S.w.f=null;S.sc.f1=0;}if(m==='s2'){if(S.w.f==='f2')S.w.f=null;S.sc.f2=0;}}
+  else if(act==='win'){clearFrom(OUT[m]);S.w[m]=s;}
+  else if(act==='undo'){S.w[m]=null;clearFrom(OUT[m]);}
   save();render();
   if(act==='win'&&m==='f')setTimeout(champ,1100);
 });
