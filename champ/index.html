@@ -93,6 +93,17 @@ h1::after{content:"";position:absolute;left:12%;top:10%;width:38%;height:22%;bor
 .box.empty{border-style:dashed;border-top:5px dashed var(--out);background:rgba(255,255,255,.55);justify-content:center;min-height:clamp(110px,20vh,220px)}
 .box.empty .q{font-size:clamp(48px,8vmin,100px);color:#fff;-webkit-text-stroke:4px var(--out);line-height:1}
 
+.box .face{width:clamp(70px,12vmin,130px);height:clamp(70px,12vmin,130px);flex:none}
+.box{border-top-width:5px!important}
+.star{position:absolute;top:-22px;right:-22px;z-index:2;width:clamp(54px,8vmin,80px);height:clamp(54px,8vmin,80px);border:0;background:none;padding:0}
+.star svg{width:100%;height:100%;filter:drop-shadow(0 4px 0 rgba(59,33,80,.45))}
+.star path{fill:#fff}
+.star.on path{fill:#FFC928}
+.star.on svg{animation:starpop .7s cubic-bezier(.3,1.6,.5,1)}
+.star:active{transform:scale(.9)}
+@keyframes starpop{from{transform:scale(.2) rotate(-90deg)}}
+.side{gap:clamp(18px,5vh,56px)!important}
+@media (orientation:portrait){.side{gap:clamp(30px,6vw,60px)!important}.box{flex-direction:row;justify-content:center;gap:16px;padding-right:clamp(44px,8vw,70px)}.box.champ{flex-wrap:wrap}}
 @media (orientation:portrait){
   .board{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(24px,3vh,44px)}
   .box{padding-top:4px;padding-bottom:6px;border-top-width:10px}
@@ -244,17 +255,14 @@ $('#resetBtn').onclick=e=>{const b=e.currentTarget;
   S.sc=ZERO();S.w=NOW();drawn.clear();save();render();};
 
 /* 현황판 */
+const STAR=`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 L62 36 L94 38 L69 58 L78 90 L50 72 L22 90 L31 58 L6 38 L38 36 Z" stroke="#3B2150" stroke-width="7" stroke-linejoin="round"/></svg>`;
 function boxHTML(s){
   const ti=teamOf(s);if(ti==null)return {cls:'box empty',html:`<div class="q">?</div>`,c:''};
   const m=matchOf(s),W=S.w[m],k=COLORS[ti];
   const st=W===s?(m==='f'?'win champ':'win'):W?'lose':'';
-  const mem=esc(S.teams[ti].members.trim());
-  let btn='';
-  if(!W)btn=`<button class="btn y wb" data-act="win" data-s="${s}">${CROWN_SM}이겼다</button>`;
-  else if(W===s)btn=`<button class="btn alt ub" data-act="undo" data-s="${s}">되돌리기</button>`;
-  const nm=tname(ti),fs='';
-  return {cls:'box '+st,c:k.c,html:`${CROWN}${m==='f'?trophySVG('trb')+'<div class="clab">우승</div>':''}<div class="hd">${animalSVG(ti)}<div class="nm"${fs}>${esc(nm)}</div></div><div class="mb">${mem}</div>
-  <div class="ctl"><div class="sc"><button data-act="minus" data-s="${s}" aria-label="1점 빼기">−</button><b>${S.sc[s]}</b><button data-act="plus" data-s="${s}" aria-label="1점 더하기">+</button></div>${btn}</div>`};
+  const star=W&&W!==s?'':`<button class="star${W===s?' on':''}" data-act="${W===s?'undo':'win'}" data-s="${s}" aria-label="${W===s?'되돌리기':'이겼다'}">${STAR}</button>`;
+  return {cls:'box '+st,c:k.c,html:`${star}${m==='f'?trophySVG('trb')+'<div class="clab">우승</div>':''}${animalSVG(ti,'face')}
+  <div class="sc"><button data-act="minus" data-s="${s}" aria-label="1점 빼기">−</button><b>${S.sc[s]}</b><button data-act="plus" data-s="${s}" aria-label="1점 더하기">+</button></div>`};
 }
 function render(){
   ['A','B','C','D','E','F','w1','w2','f1','f2'].forEach(s=>{const el=$('#'+s),b=boxHTML(s);el.className=b.cls;el.style.setProperty('--c',b.c||'#D9CCF0');el.innerHTML=b.html;});
@@ -276,8 +284,8 @@ function drawLines(){
   let grey='',red='';const newRed=[];
   L.forEach(([a,b,ax])=>{const p=path(a,b,ax);const m=matchOf(a);
     const on=S.w[m]===a;
-    grey+=`<path d="${p}" stroke="rgba(255,255,255,.55)" stroke-width="10"/>`;
-    if(on){red+=`<path d="${p}" stroke="#3B2150" stroke-width="20" class="rl" data-k="${a}"/><path d="${p}" stroke="#E8141B" stroke-width="12" class="rl" data-k="${a}"/>`;if(!drawn.has(a))newRed.push(a);}
+    grey+=`<path d="${p}" stroke="rgba(255,255,255,.8)" stroke-width="14"/>`;
+    if(on){red+=`<path d="${p}" stroke="#3B2150" stroke-width="28" class="rl" data-k="${a}"/><path d="${p}" stroke="#E8141B" stroke-width="18" class="rl" data-k="${a}"/>`;if(!drawn.has(a))newRed.push(a);}
     else drawn.delete(a);
   });
   let rays='';if(S.w.f){const c=R(S.w.f),rr=Math.max(c.r-c.l,c.b-c.t)*.95;let d='';for(let i=0;i<16;i++){const a=i*Math.PI/8,b=a+Math.PI/16;d+=`M0 0L${(Math.cos(a)*rr).toFixed(1)} ${(Math.sin(a)*rr).toFixed(1)}L${(Math.cos(b)*rr).toFixed(1)} ${(Math.sin(b)*rr).toFixed(1)}Z`;}
