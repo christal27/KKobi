@@ -219,35 +219,35 @@ function clipSegToFaces(A,B,faces,ext){ // 종이가 있는 구간만(양끝 조
 function inside(q,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(((a[1]>q[1])!==(b[1]>q[1]))&&(q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0]))c=!c}return c}
 
 /* ---------- 눈사람 완성 그림 ---------- */
-const SNOW_VB=[10,-70,180,182];
+const SNOW_VB=[10,-84,180,196];
 function snowman(g,lv,t){ // lv: 0 몸만, 1 +얼굴, 2 +모자, 3 +목도리, 4 +얼굴그림 / t: 마지막 것 진행(0~1)
   const colB=SECTIONS[1].col,colF=SECTIONS[0].col,colH=SECTIONS[2].col,colS=SECTIONS[3].col;
   const shadow=el('ellipse',{cx:100,cy:103,rx:66,ry:6,fill:'rgba(59,33,80,.25)'},g);
   const body=el('g',{},g);drawFaces(body,FINAL['몸'],colB);
   const k=i=>i<lv?1:(i===lv?t:0);
   // 얼굴
-  if(lv>=1){const p=k(1),e=ease(p),dy=(1-e)*-170;const G=el('g',{transform:`translate(0 ${-80+dy})`,opacity:clamp01(p*4)},g);drawFaces(G,FINAL['얼굴'],colF);}
+  if(lv>=1){const p=k(1),e=ease(p),dy=(1-e)*-170;const G=el('g',{transform:`translate(0 ${-98+dy})`,opacity:clamp01(p*4)},g);drawFaces(G,FINAL['얼굴'],colF);}
   // 목도리
   if(lv>=3){const p=k(3);const G=el('g',{},g);
     const a=ease(clamp01(p*1.6)),b=ease(clamp01(p*1.6-0.6));
-    const ang=34*b;
-    [[-1,ang],[1,-ang]].forEach(([sx,an])=>{const tg=el('g',{transform:`translate(100 64) rotate(${an})`,opacity:b>0?1:0},G);
-      el('rect',{x:-6.25,y:0,width:12.5,height:44,fill:colS[1],stroke:INK,'stroke-width':3,'vector-effect':'non-scaling-stroke'},tg);
-      for(let j=-1;j<=1;j++)el('line',{x1:j*3.4,y1:37,x2:j*3.4,y2:44,stroke:INK,'stroke-width':2,'vector-effect':'non-scaling-stroke'},tg);});
+    const ang=30*b;
+    [[-1,ang],[1,-ang]].forEach(([sx,an])=>{const tg=el('g',{transform:`translate(100 52) rotate(${an})`,opacity:b>0?1:0},G);
+      el('rect',{x:-6.25,y:0,width:12.5,height:27,fill:colS[1],stroke:INK,'stroke-width':3,'vector-effect':'non-scaling-stroke'},tg);
+      for(let j=-1;j<=1;j++)el('line',{x1:j*3.4,y1:21,x2:j*3.4,y2:27,stroke:INK,'stroke-width':2,'vector-effect':'non-scaling-stroke'},tg);});
     const band=el('g',{transform:`translate(100 0) scale(${a} 1) translate(-100 0)`,opacity:a>0?1:0},G);
-    const bf=FINAL['목도리'].map(f=>({p:f.p.map(q=>[(q[0]-50)*1.12+100,q[1]-31.25+64]),s:f.s}));drawFaces(band,bf,colS);
+    const bf=FINAL['목도리'].map(f=>({p:f.p.map(q=>[(q[0]-50)*0.82+100,q[1]-31.25+52]),s:f.s}));drawFaces(band,bf,colS);
   }
   // 모자
-  if(lv>=2){const p=k(2),e=ease(p),dy=(1-e)*-150;const G=el('g',{transform:`translate(50 ${-92+dy})`,opacity:clamp01(p*4)},g);drawFaces(G,FINAL['모자'],colH);}
+  if(lv>=2){const p=k(2),e=ease(p),dy=(1-e)*-150;const G=el('g',{transform:`translate(50 ${-110+dy})`,opacity:clamp01(p*4)},g);drawFaces(G,FINAL['모자'],colH);}
   // 얼굴 그림
   if(lv>=4){const p=k(4);const G=el('g',{},g);
     const pop=(i,f)=>{const q=ease(clamp01(p*5-i));if(q<=0)return;const s=el('g',{transform:`translate(${f.x} ${f.y}) scale(${q})`},G);f.d(s)};
-    pop(0,{x:84,y:12,d:s=>el('circle',{r:5,fill:INK},s)});
-    pop(0.6,{x:116,y:12,d:s=>el('circle',{r:5,fill:INK},s)});
-    pop(1.3,{x:100,y:23,d:s=>el('path',{d:'M-4 -4 L13 0 L-4 4 Z',fill:'#FF8A2B',stroke:INK,'stroke-width':2,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},s)});
-    pop(2,{x:76,y:28,d:s=>el('ellipse',{rx:7,ry:4.5,fill:'#FF9EB8'},s)});
-    pop(2,{x:124,y:28,d:s=>el('ellipse',{rx:7,ry:4.5,fill:'#FF9EB8'},s)});
-    pop(2.8,{x:100,y:34,d:s=>el('path',{d:'M-10 0 Q0 9 10 0',fill:'none',stroke:INK,'stroke-width':3.5,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'},s)});
+    pop(0,{x:84,y:-6,d:s=>el('circle',{r:5,fill:INK},s)});
+    pop(0.6,{x:116,y:-6,d:s=>el('circle',{r:5,fill:INK},s)});
+    pop(1.3,{x:100,y:5,d:s=>el('path',{d:'M-4 -4 L13 0 L-4 4 Z',fill:'#FF8A2B',stroke:INK,'stroke-width':2,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},s)});
+    pop(2,{x:76,y:10,d:s=>el('ellipse',{rx:7,ry:4.5,fill:'#FF9EB8'},s)});
+    pop(2,{x:124,y:10,d:s=>el('ellipse',{rx:7,ry:4.5,fill:'#FF9EB8'},s)});
+    pop(2.8,{x:100,y:16,d:s=>el('path',{d:'M-10 0 Q0 9 10 0',fill:'none',stroke:INK,'stroke-width':3.5,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'},s)});
   }
 }
 function drawHero(svg){svg.innerHTML='';svg.setAttribute('viewBox',SNOW_VB.join(' '));svg.setAttribute('preserveAspectRatio','xMidYMid meet');
