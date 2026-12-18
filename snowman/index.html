@@ -231,11 +231,11 @@ function snowman(g,lv,t){ // lv: 0 몸만, 1 +얼굴, 2 +모자, 3 +목도리, 4
   if(lv>=3){const p=k(3);const G=el('g',{},g);
     const a=ease(clamp01(p*1.6)),b=ease(clamp01(p*1.6-0.6));
     const ang=30*b;
-    [[-1,ang],[1,-ang]].forEach(([sx,an])=>{const tg=el('g',{transform:`translate(100 52) rotate(${an})`,opacity:b>0?1:0},G);
+    [[-1,ang],[1,-ang]].forEach(([sx,an])=>{const tg=el('g',{transform:`translate(100 50) rotate(${an})`,opacity:b>0?1:0},G);
       el('rect',{x:-6.25,y:0,width:12.5,height:27,fill:colS[1],stroke:INK,'stroke-width':3,'vector-effect':'non-scaling-stroke'},tg);
       for(let j=-1;j<=1;j++)el('line',{x1:j*3.4,y1:21,x2:j*3.4,y2:27,stroke:INK,'stroke-width':2,'vector-effect':'non-scaling-stroke'},tg);});
     const band=el('g',{transform:`translate(100 0) scale(${a} 1) translate(-100 0)`,opacity:a>0?1:0},G);
-    const bf=FINAL['목도리'].map(f=>({p:f.p.map(q=>[(q[0]-50)*0.82+100,q[1]-31.25+52]),s:f.s}));drawFaces(band,bf,colS);
+    const bf=FINAL['목도리'].map(f=>({p:f.p.map(q=>[(q[0]-50)*0.73+100,(q[1]-31.25)*1.55+44]),s:f.s}));drawFaces(band,bf,colS);
   }
   // 모자
   if(lv>=2){const p=k(2),e=ease(p),dy=(1-e)*-150;const G=el('g',{transform:`translate(50 ${-110+dy})`,opacity:clamp01(p*4)},g);drawFaces(G,FINAL['모자'],colH);}
