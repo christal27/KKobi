@@ -87,10 +87,32 @@ h2{margin:0;font-size:clamp(28px,5vmin,54px);padding:.04em .8em;line-height:1.2}
 #reset i{position:absolute;left:0;top:0;bottom:0;width:0;background:#FF9FB8;z-index:-1}
 #reset.hold i{width:100%;transition:width 2s linear}
 #reset{z-index:0}
+/* 만들기 */
+#doneMake{display:none;position:absolute;right:0;top:0;bottom:0;margin:auto 0;width:clamp(60px,9vmin,84px);height:clamp(60px,9vmin,84px);border-radius:50%;border:5px solid var(--ink);padding:0;
+  background:radial-gradient(circle at 50% 28%,#C9F7D8,#5BD48A 85%);box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 5px 0 var(--ink)}
+#doneMake svg{width:58%;height:58%}
+body.making #doneMake{display:grid}
+body.making #gem{display:none}
+#doneMake.pulse{animation:pulse 1.1s ease-in-out infinite}
+#nameBox{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;background:rgba(59,33,80,.55);padding:3vmin}
+#nameBox.on{display:flex}
+#nameBox .prev{width:min(34vmin,300px);aspect-ratio:1;background:#fff;border:5px solid var(--ink);border-radius:28px;box-shadow:0 7px 0 var(--ink);padding:5%}
+#nameBox .prev svg{width:100%;height:100%;display:block}
+#nameIn{font:inherit;font-size:clamp(30px,6vmin,60px);text-align:center;width:min(90vw,620px);padding:.2em .6em;border:6px solid var(--ink);border-radius:999px;box-shadow:0 6px 0 var(--ink);color:var(--ink);outline:none}
+.lv.c .nm{background:radial-gradient(circle at 50% 25%,#D3EBFF,#6FB6FF 85%)}
+.card.add{display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#fff,#E3F1FF 85%)}
+.card.add svg{width:70%;height:70%}
+.card.hold{animation:shake .2s linear infinite}
+@keyframes shake{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+.card .nmTag{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);font-size:clamp(15px,2.4vmin,22px);padding:.05em .7em;max-width:110%;overflow:hidden;text-overflow:ellipsis;border-width:3px;box-shadow:0 3px 0 var(--ink)}
+@media (orientation:landscape){.levels.four .lv{max-width:min(23vw,360px)}.levels.four .lv .nm{font-size:clamp(30px,5.6vmin,64px)}}
+.lv .nm{white-space:nowrap}
 @media (orientation:portrait){
   .levels{flex-direction:column}
   .lv{max-width:none;width:min(92%,560px);height:auto;flex:1;flex-direction:row;padding:1.5vmin 3vmin}
   .lv .art{height:100%}
+  .levels{gap:2.2vmin}
+  .lv .prog{max-width:60%}
   .lv .side{display:flex;flex-direction:column;align-items:center;gap:1.4vmin;flex:1}
 }
 @media (orientation:landscape){.lv .side{display:contents}}
@@ -109,7 +131,7 @@ h2{margin:0;font-size:clamp(28px,5vmin,54px);padding:.04em .8em;line-height:1.2}
 </section>
 
 <section class="page" id="play">
-  <div class="top"><button class="back" id="playBack" aria-label="뒤로"></button><h2 class="pill" id="puzName"></h2></div>
+  <div class="top"><button class="back" id="playBack" aria-label="뒤로"></button><h2 class="pill" id="puzName"></h2><button id="doneMake" aria-label="다 만들었어요"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></button></div>
   <div id="stage"><svg id="svg"></svg>
     <div id="win"><div class="bigGem" id="bigGem"></div>
       <div class="row"><button class="cb" id="again" aria-label="다시"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
@@ -125,6 +147,9 @@ h2{margin:0;font-size:clamp(28px,5vmin,54px);padding:.04em .8em;line-height:1.2}
 </section>
 
 <button id="gem" aria-label="보석함"></button>
+<div id="nameBox"><div class="prev" id="namePrev"></div><input id="nameIn" maxlength="12" placeholder="제목" autocomplete="off">
+  <div class="row"><button class="cb" id="nameNo" aria-label="그만"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="cb go" id="nameOk" aria-label="저장"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></button></div></div>
 
 <script>
 'use strict';
@@ -175,7 +200,7 @@ h:[
  {id:'h9',name:'오리',s:[['L',[[1,2],[3,2],[1,4]]],['L',[[3,2],[3,4],[1,4]]],['Q',[[1,1],[2,1],[2,2],[1,2]]],['S',[[1,1],[1,2],[0,2]]],['S',[[3,2],[4,1],[4,2]]]],eyes:[[1.45,1.4]]},
  {id:'h10',name:'나비',s:[['L',[[2,1],[0,1],[2,-1]]],['L',[[3,1],[5,1],[3,-1]]],['Q',[[2,0],[3,0],[3,1],[2,1]]],['S',[[2,1],[2,2],[1,2]]],['S',[[3,1],[3,2],[4,2]]]]}
 ]};
-const LV={e:{name:'초수',rotate:false,hint:'color'},m:{name:'중수',rotate:true,hint:'line'},h:{name:'고수',rotate:true,hint:'shadow',all:true}};
+const LV={c:{name:'만들기',rotate:true,hint:'shadow',all:true},e:{name:'초수',rotate:false,hint:'color'},m:{name:'중수',rotate:true,hint:'line'},h:{name:'고수',rotate:true,hint:'shadow',all:true}};
 
 /* ── 도형 계산 ── */
 const avg=p=>{let x=0,y=0;p.forEach(q=>{x+=q[0];y+=q[1]});return[x/p.length,y/p.length]};
@@ -188,14 +213,19 @@ function allowedFor(t,pts){const c=avg(pts),rel=pts.map(([x,y])=>[x-c[0],y-c[1]]
   return out}
 const mod8=k=>((k%8)+8)%8;
 // 그림 미리 계산
-for(const lv in PUZ)for(const pz of PUZ[lv]){
+function prep(pz){
   pz.slots=pz.s.map(([t,pts])=>({t,pts,c:avg(pts),ok:allowedFor(t,pts)}));
   const xs=pz.slots.flatMap(s=>s.pts.map(p=>p[0])),ys=pz.slots.flatMap(s=>s.pts.map(p=>p[1]));
   pz.box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
   // 조각 색 정하기
   const used={};pz.slots.forEach(s=>{const cand=SET.filter(p=>p.t===s.t&&!used[p.id]);s.pid=cand[0].id;used[s.pid]=1});
   pz.slots.forEach(s=>{if(!s.ok.length)console.warn('모양 오류',pz.id,s)});
-}
+  return pz}
+for(const lv in PUZ)PUZ[lv].forEach(prep);
+// 아이들이 만든 문제 (이 태블릿에만 저장)
+const MINE='kkobi-tangram-mine';
+PUZ.c=[];try{PUZ.c=JSON.parse(localStorage.getItem(MINE)||'[]').map(prep)}catch(e){}
+const storeMine=()=>{try{localStorage.setItem(MINE,JSON.stringify(PUZ.c.map(({id,name,s})=>({id,name,s}))))}catch(e){}};
 const colorOf=id=>SET.find(p=>p.id===id).c;
 
 /* ── 저장 ── */
@@ -227,25 +257,35 @@ function slotsMarkup(pz,hint,f,sw){let o='';
 const ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>';
 document.querySelectorAll('.back').forEach(b=>b.innerHTML=ARROW);
 let curLv='e',curIdx=0,lastPage='home';
-function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===id));if(id!=='jar')lastPage=id;if(id==='home')renderHome();if(id==='pick')renderPick();if(id==='jar')renderJar()}
+function show(id){if(id!=='play'){making=false;document.body.classList.remove('making')}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===id));if(id!=='jar')lastPage=id;if(id==='home')renderHome();if(id==='pick')renderPick();if(id==='jar')renderJar()}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 $('#playBack').onclick=()=>show('pick');
 $('#jarBack').onclick=()=>{show(lastPage);if(lastPage==='play')layout()};
 function renderGem(bump){$('#gem').innerHTML=gemSVG()+`<span>${save.gems}</span>`;if(bump){const g=$('#gem');g.classList.remove('bump');void g.offsetWidth;g.classList.add('bump')}}
 $('#gem').onclick=()=>show('jar');
 
-function renderHome(){const box=$('#levels');box.innerHTML='';
+const PLUS='<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(14 14) scale(18)" stroke="#3B2150" stroke-width=".16" stroke-linejoin="round" opacity=".9"><path d="M0 0H4L2 2Z" fill="#FF5A5F"/><path d="M0 0 2 2 0 4Z" fill="#3D8BFF"/><path d="M2 4H4V2Z" fill="#FF9F1C"/><path d="M4 0V2L3 1Z" fill="#2EC27E"/><path d="M2 2 3 1 4 2 3 3Z" fill="#FFD43B"/><path d="M2 2 3 3H1Z" fill="#FF6FB5"/><path d="M0 4 1 3H3L2 4Z" fill="#22C3C3"/></g><circle cx="76" cy="76" r="19" fill="#fff" stroke="#3B2150" stroke-width="5"/><path d="M76 66v20M66 76h20" stroke="#3B2150" stroke-width="6" stroke-linecap="round"/></svg>';
+function renderHome(){const box=$('#levels');box.innerHTML='';box.classList.add('four');
   const sample={e:'e3',m:'m2',h:'h6'};
-  for(const lv of['e','m','h']){const b=document.createElement('button');b.className='lv '+lv;
+  for(const lv of['e','m','h','c']){const b=document.createElement('button');b.className='lv '+lv;
+    if(lv==='c'){b.innerHTML=`<div class="art">${PUZ.c.length?puzzleSVG(PUZ.c[PUZ.c.length-1],'shadow'):PLUS}</div><div class="side"><span class="nm">${LV.c.name}</span><div class="prog">${PUZ.c.map(p=>save.done[p.id]?gemSVG():'').join('')}</div></div>`;
+      b.setAttribute('aria-label',LV.c.name);b.onclick=()=>{curLv='c';show('pick')};box.appendChild(b);continue}
     const pz=PUZ[lv].find(p=>p.id===sample[lv]);
     const prog=PUZ[lv].map(p=>save.done[p.id]?gemSVG():`<svg viewBox="0 0 100 100"><path d="M18 36 34 14H66L82 36 50 90Z" fill="rgba(59,33,80,.12)" stroke="rgba(59,33,80,.35)" stroke-width="6" stroke-linejoin="round"/></svg>`).join('');
     b.innerHTML=`<div class="art">${puzzleSVG(pz,LV[lv].hint)}</div><div class="side"><span class="nm">${LV[lv].name}</span><div class="prog">${prog}</div></div>`;
     b.setAttribute('aria-label',LV[lv].name);
     b.onclick=()=>{curLv=lv;show('pick')};box.appendChild(b)}}
 function renderPick(){$('#pickName').textContent=LV[curLv].name;const box=$('#cards');box.innerHTML='';
+  if(curLv==='c'){const a=document.createElement('button');a.className='card add';a.setAttribute('aria-label','새로 만들기');a.innerHTML=PLUS;a.onclick=startMake;box.appendChild(a)}
   PUZ[curLv].forEach((pz,i)=>{const b=document.createElement('button');b.className='card';b.setAttribute('aria-label',pz.name);
-    b.innerHTML=puzzleSVG(pz,LV[curLv].hint,!!save.done[pz.id],'th')+(save.done[pz.id]?`<span class="badge">${gemSVG()}</span>`:'');
-    b.onclick=()=>startPuzzle(curLv,i);box.appendChild(b)})}
+    b.innerHTML=puzzleSVG(pz,LV[curLv].hint,!!save.done[pz.id],'th')+(save.done[pz.id]?`<span class="badge">${gemSVG()}</span>`:'')+(curLv==='c'?'<span class="pill nmTag"></span>':'');
+    if(curLv==='c'){b.querySelector('.nmTag').textContent=pz.name;
+      // 선생님: 2초 길게 누르면 지워져요
+      let t=null,fired=false;const stop=()=>{clearTimeout(t);b.classList.remove('hold')};
+      b.addEventListener('pointerdown',()=>{fired=false;t=setTimeout(()=>{b.classList.add('hold');t=setTimeout(()=>{fired=true;stop();PUZ.c.splice(PUZ.c.indexOf(pz),1);storeMine();renderPick()},1300)},700)});
+      ['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,stop));b.addEventListener('contextmenu',e=>e.preventDefault());
+      b.onclick=()=>{if(!fired)startPuzzle('c',PUZ.c.indexOf(pz))}}
+    else b.onclick=()=>startPuzzle(curLv,i);box.appendChild(b)})}
 function renderJar(){$('#jarNum').innerHTML=gemSVG()+`<span>${save.gems}</span>`;
   const big=Array.from({length:Math.min(save.gems,300)},()=>gemSVG()).join('');
   $('#jarIn').innerHTML=`<div class="gems big">${big}</div>`}
@@ -265,11 +305,11 @@ const sWin=()=>[523,659,784,1046,1318].forEach((f,i)=>tone(f,i*.11,.35,'triangle
 
 /* ── 놀이 ── */
 const svg=$('#svg'),NS='http://www.w3.org/2000/svg';
-let pz=null,pieces=[],slots=[],geo=null,busy=false;
+let pz=null,pieces=[],slots=[],geo=null,busy=false,making=false;
 function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 
-function startPuzzle(lv,i){curLv=lv;curIdx=i;pz=PUZ[lv][i];busy=false;$('#win').classList.remove('on');
+function startPuzzle(lv,i){making=false;document.body.classList.remove('making');curLv=lv;curIdx=i;pz=PUZ[lv][i];busy=false;$('#win').classList.remove('on');
   $('#puzName').textContent=pz.name;
   slots=pz.slots.map(s=>({...s,filled:false}));
   const need=LV[lv].all?SET.map(p=>p.id):slots.map(s=>s.pid);
@@ -287,13 +327,16 @@ function layout(fresh){
   let tray,board;
   if(land){const tw=W*.36;tray={x:pad,y:pad,w:tw,h:Hh-pad*2};board={x:pad*2+tw,y:pad,w:W-tw-pad*3,h:Hh-pad*2}}
   else{const th=Hh*.4;board={x:pad,y:pad,w:W-pad*2,h:Hh-th-pad*3};tray={x:pad,y:board.y+board.h+pad,w:W-pad*2,h:th}}
-  const[x0,y0,x1,y1]=pz.box,bw=x1-x0,bh=y1-y0;
-  const k=Math.min(board.w*.86/bw,board.h*.86/bh,Math.min(W,Hh)*.17);
-  const ox=board.x+(board.w-bw*k)/2-x0*k,oy=board.y+(board.h-bh*k)/2-y0*k;
+  let k,ox,oy;
+  if(making){k=Math.min(board.w/7.5,board.h/6.5,Math.min(W,Hh)*.15);ox=board.x;oy=board.y;pz.box=[0,0,board.w/k,board.h/k]}
+  else{const[x0,y0,x1,y1]=pz.box,bw=x1-x0,bh=y1-y0;
+  k=Math.min(board.w*.86/bw,board.h*.86/bh,Math.min(W,Hh)*.17);
+  ox=board.x+(board.w-bw*k)/2-x0*k;oy=board.y+(board.h-bh*k)/2-y0*k}
   geo={k,ox,oy,tray,board,W,H:Hh};
   // 바탕
   el('rect',{x:board.x,y:board.y,width:board.w,height:board.h,rx:32,fill:'rgba(255,255,255,.22)'},svg);
   el('rect',{x:tray.x,y:tray.y,width:tray.w,height:tray.h,rx:32,fill:'#fff',stroke:INK,'stroke-width':6},svg);
+  if(making){const dots=el('g',{fill:'rgba(255,255,255,.55)'},svg);for(let x=.5;x<pz.box[2];x+=1)for(let y=.5;y<pz.box[3];y+=1)el('circle',{cx:ox+x*k,cy:oy+y*k,r:Math.max(2,k*.03)},dots)}
   const gs=el('g',{},svg);gs.innerHTML=slotsMarkup(pz,LV[curLv].hint,(x,y)=>[ox+x*k,oy+y*k],Math.max(3,k*.035));
   geo.placedLayer=el('g',{},svg);geo.eyeLayer=el('g',{},svg);geo.layer=el('g',{},svg);
   slots.forEach(s=>{s.px=ox+s.c[0]*k;s.py=oy+s.c[1]*k});
@@ -373,19 +416,51 @@ function up(e){if(!drag||e.pointerId!==drag.id)return;const p=drag.p,d=drag;drag
   removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
   p.g.classList.remove('drag');
   if(!d.moved){ // 한 번 누르기 = 돌리기 (붙은 조각은 그대로)
+    if(d.was&&making){p.rot+=1;const c=toU(p);if(fitsFree(p,c)){sTurn();lock(p,c,true)}else{p.rot-=1;lock(p,c,true);wiggle(p);sNo()}return}
     if(d.was){lock(p,toU(p),true);return}
     if(LV[curLv].rotate){p.rot+=1;sTurn();place(p)}else wiggle(p);
     return}
-  if(trySnap(p,.6))return;
+  if(making){if(makeDrop(p))return}
+  else if(trySnap(p,.6))return;
   // 맞지 않으면 '뿅' 소리와 함께 상자로 돌아가요
   sNo();wiggle(p);setTimeout(()=>home(p),260)}
 function trySnap(p,lim){const c=findSpot(p,lim);if(!c)return false;lock(p,c,false);return true}
 function lock(p,c,quiet){p.placed=true;p.parked=false;p.cu=c;p.poly=worldPoly(p,c);
   p.x=geo.ox+c[0]*geo.k;p.y=geo.oy+c[1]*geo.k;p.s=1;place(p);
   geo.placedLayer.appendChild(p.g);
+  if(making){if(!quiet)tone(520,0,.08,'triangle',.15),tone(780,.06,.1,'triangle',.12);$('#doneMake').classList.toggle('pulse',pieces.filter(q=>q.placed).length>=4);return}
   if(!quiet){sSnap();flash(p)}
   const filled=pieces.filter(q=>q.placed).reduce((a,q)=>a+polyArea(q.poly),0);
   if(filled>=TOTAL()-.02){busy=true;setTimeout(win,500)}}
+/* ── 문제 만들기 ── */
+function startMake(){making=true;curLv='c';busy=false;$('#win').classList.remove('on');
+  pz={id:'make',name:'',box:[0,0,8,6],slots:[]};slots=[];
+  pieces=SET.map(d=>({id:d.id,t:d.t,c:d.c,mir:false,rot:0,x:0,y:0,s:1,placed:false}));
+  show('play');making=true;document.body.classList.add('making');$('#puzName').textContent='만들기';$('#doneMake').classList.remove('pulse');layout(true)}
+function fitsFree(p,c){const poly=worldPoly(p,c),[,,bw,bh]=pz.box;
+  if(poly.some(([x,y])=>x<-.02||y<-.02||x>bw+.02||y>bh+.02))return false;
+  const others=pieces.filter(q=>q.placed&&q!==p).map(q=>q.poly);
+  for(const[sx,sy]of samplesOf(p)){const x=sx+c[0],y=sy+c[1];if(others.some(o=>inPoly(x,y,o)))return false}
+  return true}
+function makeDrop(p){const c0=toU(p),[,,bw,bh]=pz.box;
+  if(c0[0]<0||c0[1]<0||c0[0]>bw||c0[1]>bh){home(p);return true}
+  // 다른 조각 가까이 놓으면 꼭 맞게 붙어요
+  if(pieces.some(q=>q.placed&&q!==p)){const shape=shapeAt(p),cands=[];
+    for(const a of anchors())for(const v of shape){const c=[a[0]-v[0],a[1]-v[1]],d=Math.hypot(c[0]-c0[0],c[1]-c0[1]);if(d<.55)cands.push({c,d})}
+    cands.sort((a,b)=>a.d-b.d);for(const q of cands)if(fitsFree(p,q.c)){lock(p,q.c,false);return true}}
+  if(fitsFree(p,c0)){lock(p,c0,false);return true}
+  return false}
+$('#doneMake').onclick=()=>{const used=pieces.filter(q=>q.placed);
+  if(used.length<2){sNo();const b=$('#doneMake');b.classList.remove('wig');void b.offsetWidth;return}
+  const xs=used.flatMap(q=>q.poly.map(v=>v[0])),ys=used.flatMap(q=>q.poly.map(v=>v[1])),mx=Math.min(...xs),my=Math.min(...ys);
+  const r3=v=>Math.round(v*1e4)/1e4;
+  draft={id:'c'+Date.now().toString(36),name:'',s:used.map(q=>[q.t,q.poly.map(([x,y])=>[r3(x-mx),r3(y-my)])])};
+  prep(draft);$('#namePrev').innerHTML=puzzleSVG(draft,'shadow');$('#nameIn').value='';$('#nameBox').classList.add('on');setTimeout(()=>$('#nameIn').focus(),50)};
+let draft=null;
+$('#nameNo').onclick=()=>{$('#nameBox').classList.remove('on');$('#nameIn').blur()};
+$('#nameOk').onclick=()=>{const n=$('#nameIn').value.trim()||('우리 그림 '+(PUZ.c.length+1));draft.name=n;
+  PUZ.c.push(draft);storeMine();draft=null;$('#nameBox').classList.remove('on');$('#nameIn').blur();sWin();curLv='c';show('pick')};
+$('#nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#nameOk').click()});
 function flash(p){const k=geo.k,pts=p.poly.map(([x,y])=>`${geo.ox+x*k},${geo.oy+y*k}`).join(' ');
   const f=el('polygon',{points:pts,fill:'#fff','pointer-events':'none'},svg);f.animate([{opacity:.85},{opacity:0}],{duration:450,easing:'ease-out'}).onfinish=()=>f.remove();
   const cx=p.x,cy=p.y,z=k*.22;for(let i=0;i<5;i++){const a=i/5*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*k*.9,y=cy+Math.sin(a)*k*.9;
