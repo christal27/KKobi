@@ -191,8 +191,8 @@ for(const lv in PUZ)for(const pz of PUZ[lv]){
 const colorOf=id=>SET.find(p=>p.id===id).c;
 
 /* ── 저장 ── */
-const KEY='kkobi-tangram-v1';
-let save={gems:0,big:0,done:{}};
+const KEY='kkobi-tangram-v2';
+let save={gems:0,done:{}};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
@@ -239,12 +239,11 @@ function renderPick(){$('#pickName').textContent=LV[curLv].name;const box=$('#ca
     b.innerHTML=puzzleSVG(pz,LV[curLv].hint,!!save.done[pz.id],'th')+(save.done[pz.id]?`<span class="badge">${gemSVG()}</span>`:'');
     b.onclick=()=>startPuzzle(curLv,i);box.appendChild(b)})}
 function renderJar(){$('#jarNum').innerHTML=gemSVG()+`<span>${save.gems}</span>`;
-  const big=Array.from({length:Math.min(save.big,200)},()=>gemSVG('big')).join('');
-  const small=Array.from({length:Math.min(save.gems,400)},()=>gemSVG()).join('');
-  $('#jarIn').innerHTML=(big?`<div class="gems big">${big}</div>`:'')+`<div class="gems small">${small}</div>`}
+  const big=Array.from({length:Math.min(save.gems,300)},()=>gemSVG()).join('');
+  $('#jarIn').innerHTML=`<div class="gems big">${big}</div>`}
 // 비우기: 2초 길게 누르기
 {const r=$('#reset');let t=null;const stop=()=>{clearTimeout(t);r.classList.remove('hold')};
- r.addEventListener('pointerdown',e=>{e.preventDefault();r.classList.add('hold');t=setTimeout(()=>{stop();save={gems:0,big:0,done:{}};store();renderGem();renderJar()},2000)});
+ r.addEventListener('pointerdown',e=>{e.preventDefault();r.classList.add('hold');t=setTimeout(()=>{stop();save={gems:0,done:{}};store();renderGem();renderJar()},2000)});
  ['pointerup','pointerleave','pointercancel'].forEach(n=>r.addEventListener(n,stop));r.addEventListener('contextmenu',e=>e.preventDefault())}
 
 /* ── 소리 ── */
@@ -297,7 +296,7 @@ function layout(fresh){
   if(!rows)rows=flow(items,tray,k*.3,true);
   geo.ts=ts;
   pieces.forEach(p=>{
-    if(p.placed){const s=p.slot;p.x=s.px;p.y=s.py;p.s=1}
+    if(p.placed){p.x=ox+p.cu[0]*k;p.y=oy+p.cu[1]*k;p.s=1}
     else{p.x=p.hx;p.y=p.hy;p.s=ts;p.parked=false}
     makePiece(p)})}
 function flow(items,box,kk,force){const gap=Math.max(6,kk*.08),ip=14;let rows=[],row=[],rw=0,y=0;
@@ -313,17 +312,47 @@ function makePiece(p){const k=geo.k;
   const g=el('g',{class:'pc'},p.placed?geo.placedLayer:geo.layer);
   el('polygon',{points:local(p.t,p.mir).map(([x,y])=>`${(x*k).toFixed(2)},${(y*k).toFixed(2)}`).join(' '),fill:p.c,stroke:INK,'stroke-width':Math.max(3,k*.035),'stroke-linejoin':'round'},g);
   p.g=g;place(p,true);
-  if(!p.placed)g.addEventListener('pointerdown',e=>down(e,p))}
+  g.addEventListener('pointerdown',e=>down(e,p))}
 function place(p,instant){if(instant)p.g.style.transition='none';
   p.g.style.transform=`translate(${p.x}px,${p.y}px) rotate(${p.rot*45}deg) scale(${p.s})`;
   if(instant){void p.g.getBoundingClientRect();p.g.style.transition=''}}
-const keyOf=p=>(p.mir?'m':'n')+mod8(p.rot);
+
+/* ── 어디에 놓아도 맞으면 붙기: 그림 안에 들어가고 다른 조각과 겹치지 않으면 OK ── */
+function inPoly(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
+function segDist(x,y,[ax,ay],[bx,by]){const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-ax-t*dx,y-ay-t*dy)}
+const polyArea=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return Math.abs(a/2)};
+const SAMP={};
+function shapeAt(p){return local(p.t,p.mir).map(q=>rotP(q,mod8(p.rot)))}
+function samplesOf(p){const key=p.t+p.mir+mod8(p.rot);if(SAMP[key])return SAMP[key];
+  const poly=shapeAt(p),xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),out=[];
+  for(let x=Math.min(...xs)+.0137;x<Math.max(...xs);x+=.09)for(let y=Math.min(...ys)+.0213;y<Math.max(...ys);y+=.09){
+    if(!inPoly(x,y,poly))continue;let m=9;for(let i=0;i<poly.length;i++)m=Math.min(m,segDist(x,y,poly[i],poly[(i+1)%poly.length]));if(m>.05)out.push([x,y])}
+  out.push([0,0]);return SAMP[key]=out}
+const worldPoly=(p,c)=>shapeAt(p).map(([x,y])=>[x+c[0],y+c[1]]);
+function fitsAt(p,c){const others=pieces.filter(q=>q.placed&&q!==p).map(q=>q.poly);
+  for(const[sx,sy]of samplesOf(p)){const x=sx+c[0],y=sy+c[1];
+    if(!slots.some(s=>inPoly(x,y,s.pts)))return false;
+    if(others.some(o=>inPoly(x,y,o)))return false}
+  return true}
+function anchors(){const out=[],add=(x,y)=>{if(!out.some(a=>Math.abs(a[0]-x)<.02&&Math.abs(a[1]-y)<.02))out.push([x,y])};
+  const polys=slots.map(s=>s.pts).concat(pieces.filter(q=>q.placed).map(q=>q.poly));
+  for(const poly of polys)for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);add(a[0],a[1]);
+    for(const st of[.5,H])for(let d=st;d<L-.02;d+=st){const t=d/L;add(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);add(b[0]+(a[0]-b[0])*t,b[1]+(a[1]-b[1])*t)}}
+  return out}
+const toU=p=>[(p.x-geo.ox)/geo.k,(p.y-geo.oy)/geo.k];
+function findSpot(p,lim){const c0=toU(p),shape=shapeAt(p),cands=[];
+  for(const a of anchors())for(const v of shape){const c=[a[0]-v[0],a[1]-v[1]],d=Math.hypot(c[0]-c0[0],c[1]-c0[1]);if(d<lim)cands.push({c,d})}
+  cands.sort((a,b)=>a.d-b.d);const seen=[];
+  for(const q of cands){if(seen.some(s=>Math.abs(s[0]-q.c[0])<.01&&Math.abs(s[1]-q.c[1])<.01))continue;seen.push(q.c);if(fitsAt(p,q.c))return q.c}
+  return null}
+const TOTAL=()=>slots.reduce((a,s)=>a+polyArea(s.pts),0);
 
 let drag=null;
 function svgPt(e){const r=svg.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
-function down(e,p){if(busy||p.placed||drag)return;e.preventDefault();
+function down(e,p){if(busy||drag)return;e.preventDefault();
   try{p.g.setPointerCapture(e.pointerId)}catch(_){}
-  const[x,y]=svgPt(e);drag={p,id:e.pointerId,sx:x,sy:y,dx:p.x-x,dy:p.y-y,t:performance.now(),moved:false};
+  const[x,y]=svgPt(e);drag={p,id:e.pointerId,sx:x,sy:y,dx:p.x-x,dy:p.y-y,t:performance.now(),moved:false,was:p.placed};
+  if(p.placed){p.placed=false;p.poly=null}   // 붙은 조각도 다시 떼어 옮길 수 있어요
   geo.layer.appendChild(p.g);
   addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 function move(e){if(!drag||e.pointerId!==drag.id)return;const p=drag.p,[x,y]=svgPt(e);
@@ -333,34 +362,29 @@ function up(e){if(!drag||e.pointerId!==drag.id)return;const p=drag.p,d=drag;drag
   removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
   p.g.classList.remove('drag');
   if(!d.moved){ // 한 번 누르기 = 돌리기
-    if(LV[curLv].rotate){p.rot+=1;sTurn();place(p);if(p.parked)setTimeout(()=>trySnap(p,1.5),180)}
+    if(d.was&&!LV[curLv].rotate){lock(p,toU(p),true);return}
+    if(LV[curLv].rotate){p.rot+=1;sTurn();place(p);if(p.parked||d.was){p.parked=true;setTimeout(()=>{if(!trySnap(p,.9))wiggle(p)},200)}}
     else wiggle(p);
     return}
   if(trySnap(p,1.0))return;
-  // 맞는 자리 근처면 그 자리에 두고 돌려 볼 수 있게
-  const near=nearest(p,true);
-  if(LV[curLv].rotate&&near&&near.d<geo.k*1.5){p.parked=true;place(p);wiggle(p);return}
+  // 그림 위에 놓았으면 그 자리에 두고 돌려 볼 수 있게
+  const c=toU(p);
+  if(LV[curLv].rotate&&slots.some(s=>inPoly(c[0],c[1],s.pts))){p.parked=true;place(p);wiggle(p);return}
   sNo();home(p)}
-function nearest(p,anyRot){let best=null;
-  for(const s of slots){if(s.filled||s.t!==p.t)continue;if(!anyRot&&!s.ok.includes(keyOf(p)))continue;
-    const d=Math.hypot(p.x-s.px,p.y-s.py);if(!best||d<best.d)best={s,d}}return best}
-function trySnap(p,f){const n=nearest(p,false);if(!n||n.d>geo.k*f)return false;
-  const s=n.s;s.filled=true;p.placed=true;p.slot=s;p.parked=false;
-  // 가장 가까운 각도로 맞추기
-  const want=s.ok.filter(q=>q[0]===(p.mir?'m':'n')).map(q=>+q[1]);let best=p.rot,bd=99;
-  for(const w of want)for(const c of[-8,0,8]){const r=p.rot-mod8(p.rot)+w+c;if(Math.abs(r-p.rot)<bd){bd=Math.abs(r-p.rot);best=r}}
-  p.rot=best;p.x=s.px;p.y=s.py;p.s=1;place(p);
-  geo.placedLayer.appendChild(p.g);p.g.style.cursor='default';
-  sSnap();flyGem(p);
-  if(slots.every(q=>q.filled))setTimeout(win,500);
-  return true}
+function trySnap(p,lim){const c=findSpot(p,lim);if(!c)return false;lock(p,c,false);return true}
+function lock(p,c,quiet){p.placed=true;p.parked=false;p.cu=c;p.poly=worldPoly(p,c);
+  p.x=geo.ox+c[0]*geo.k;p.y=geo.oy+c[1]*geo.k;p.s=1;place(p);
+  geo.placedLayer.appendChild(p.g);
+  if(!quiet)sSnap();
+  const filled=pieces.filter(q=>q.placed).reduce((a,q)=>a+polyArea(q.poly),0);
+  if(filled>=TOTAL()-.02){busy=true;setTimeout(win,500)}}
 function home(p){p.parked=false;p.x=p.hx;p.y=p.hy;p.s=geo.ts;place(p)}
 function wiggle(p){p.g.classList.remove('wig');void p.g.getBoundingClientRect();p.g.classList.add('wig')}
 function flyGem(p){const r=svg.getBoundingClientRect(),gr=$('#gem').getBoundingClientRect();
-  const f=document.createElement('div');f.className='fly';f.innerHTML=gemSVG();f.style.left=(r.left+p.x)+'px';f.style.top=(r.top+p.y)+'px';f.style.transform='scale(1.6)';
+  const f=document.createElement('div');f.className='fly';f.innerHTML=gemSVG();f.style.left=(r.left+p.x)+'px';f.style.top=(r.top+p.y)+'px';f.style.transform='scale(3)';
   document.body.appendChild(f);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.left=(gr.left+gr.height*.45)+'px';f.style.top=(gr.top+gr.height/2)+'px';f.style.transform='scale(.8)'}));
   setTimeout(()=>{f.remove();save.gems++;store();renderGem(true)},720)}
-function win(){busy=true;sWin();
+function win(){sWin();
   pieces.filter(p=>!p.placed).forEach(p=>{p.g.style.opacity='.25'});
   (pz.eyes||[]).forEach(([ex,ey])=>{const x=geo.ox+ex*geo.k,y=geo.oy+ey*geo.k,r=geo.k*.1;
     el('circle',{cx:x,cy:y,r,fill:INK},geo.eyeLayer);el('circle',{cx:x+r*.35,cy:y-r*.35,r:r*.35,fill:'#fff'},geo.eyeLayer)});
@@ -370,8 +394,9 @@ function win(){busy=true;sWin();
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2,x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.85,z=geo.k*.16;
     const st=el('path',{d:`M${x} ${y-z}Q${x} ${y} ${x+z} ${y}Q${x} ${y} ${x} ${y+z}Q${x} ${y} ${x-z} ${y}Q${x} ${y} ${x} ${y-z}Z`,fill:'#FFE14D',stroke:INK,'stroke-width':2.5},svg);
     st.animate([{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'scale(1.2)'},{opacity:1,transform:'scale(1)'}],{duration:600,delay:i*60,fill:'both'});st.style.transformOrigin=`${x}px ${y}px`}
-  const first=!save.done[pz.id];save.done[pz.id]=1;save.big++;store();
-  setTimeout(()=>{$('#bigGem').innerHTML=gemSVG('big');$('#win').classList.add('on')},1700)}
+  save.done[pz.id]=1;store();
+  setTimeout(()=>{$('#bigGem').innerHTML=gemSVG();$('#win').classList.add('on')},1500);
+  setTimeout(()=>{const r=svg.getBoundingClientRect(),b=$('#bigGem').getBoundingClientRect();flyGem({x:b.left+b.width/2-r.left,y:b.top+b.height/2-r.top})},2700)}
 $('#again').onclick=()=>startPuzzle(curLv,curIdx);
 $('#next').onclick=()=>{const n=curIdx+1;if(n<PUZ[curLv].length)startPuzzle(curLv,n);else show('pick')};
 let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if($('#play').classList.contains('on')&&!busy)layout()},150)});
