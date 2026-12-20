@@ -258,8 +258,8 @@ function renderJar(){$('#jarNum').innerHTML=gemSVG()+`<span>${save.gems}</span>`
 let AC=null;
 function tone(f,t0,d,type,v){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+t0,o=AC.createOscillator(),g=AC.createGain();
   o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.18,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
-const sSnap=()=>{tone(880,0,.15,'triangle');tone(1320,.07,.22,'triangle')};
-const sNo=()=>tone(260,0,.14,'sine',.12);
+const sSnap=()=>{tone(784,0,.12,'triangle',.2);tone(1046,.09,.14,'triangle',.2);tone(1568,.18,.3,'triangle',.18)};
+function sNo(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(110,t+.28);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.32)}catch(e){}}
 const sTurn=()=>tone(620,0,.06,'sine',.08);
 const sWin=()=>[523,659,784,1046,1318].forEach((f,i)=>tone(f,i*.11,.35,'triangle',.16));
 
@@ -335,7 +335,10 @@ function samplesOf(p){const key=p.t+p.mir+mod8(p.rot);if(SAMP[key])return SAMP[k
   const poly=shapeAt(p),xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),out=[];
   for(let x=Math.min(...xs)+.0137;x<Math.max(...xs);x+=.09)for(let y=Math.min(...ys)+.0213;y<Math.max(...ys);y+=.09){
     if(!inPoly(x,y,poly))continue;let m=9;for(let i=0;i<poly.length;i++)m=Math.min(m,segDist(x,y,poly[i],poly[(i+1)%poly.length]));if(m>.05)out.push([x,y])}
-  out.push([0,0]);return SAMP[key]=out}
+  out.push([0,0]);
+  // 테두리 바로 안쪽 점들: 그림 밖으로 조금이라도 삐져나가면 안 붙게
+  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];for(let t=0;t<=1.001;t+=.1){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,L=Math.hypot(x,y)||1;out.push([x-x/L*.035,y-y/L*.035])}}
+  return SAMP[key]=out}
 const worldPoly=(p,c)=>shapeAt(p).map(([x,y])=>[x+c[0],y+c[1]]);
 function fitsAt(p,c){const others=pieces.filter(q=>q.placed&&q!==p).map(q=>q.poly);
   for(const[sx,sy]of samplesOf(p)){const x=sx+c[0],y=sy+c[1];
@@ -369,23 +372,25 @@ function move(e){if(!drag||e.pointerId!==drag.id)return;const p=drag.p,[x,y]=svg
 function up(e){if(!drag||e.pointerId!==drag.id)return;const p=drag.p,d=drag;drag=null;
   removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
   p.g.classList.remove('drag');
-  if(!d.moved){ // 한 번 누르기 = 돌리기
-    if(d.was&&!LV[curLv].rotate){lock(p,toU(p),true);return}
-    if(LV[curLv].rotate){p.rot+=1;sTurn();place(p);if(p.parked||d.was){p.parked=true;setTimeout(()=>{if(!trySnap(p,.9))wiggle(p)},200)}}
-    else wiggle(p);
+  if(!d.moved){ // 한 번 누르기 = 돌리기 (붙은 조각은 그대로)
+    if(d.was){lock(p,toU(p),true);return}
+    if(LV[curLv].rotate){p.rot+=1;sTurn();place(p)}else wiggle(p);
     return}
-  if(trySnap(p,1.0))return;
-  // 그림 위에 놓았으면 그 자리에 두고 돌려 볼 수 있게
-  const c=toU(p);
-  if(LV[curLv].rotate&&slots.some(s=>inPoly(c[0],c[1],s.pts))){p.parked=true;place(p);wiggle(p);return}
-  sNo();home(p)}
+  if(trySnap(p,.6))return;
+  // 맞지 않으면 '뿅' 소리와 함께 상자로 돌아가요
+  sNo();wiggle(p);setTimeout(()=>home(p),260)}
 function trySnap(p,lim){const c=findSpot(p,lim);if(!c)return false;lock(p,c,false);return true}
 function lock(p,c,quiet){p.placed=true;p.parked=false;p.cu=c;p.poly=worldPoly(p,c);
   p.x=geo.ox+c[0]*geo.k;p.y=geo.oy+c[1]*geo.k;p.s=1;place(p);
   geo.placedLayer.appendChild(p.g);
-  if(!quiet)sSnap();
+  if(!quiet){sSnap();flash(p)}
   const filled=pieces.filter(q=>q.placed).reduce((a,q)=>a+polyArea(q.poly),0);
   if(filled>=TOTAL()-.02){busy=true;setTimeout(win,500)}}
+function flash(p){const k=geo.k,pts=p.poly.map(([x,y])=>`${geo.ox+x*k},${geo.oy+y*k}`).join(' ');
+  const f=el('polygon',{points:pts,fill:'#fff','pointer-events':'none'},svg);f.animate([{opacity:.85},{opacity:0}],{duration:450,easing:'ease-out'}).onfinish=()=>f.remove();
+  const cx=p.x,cy=p.y,z=k*.22;for(let i=0;i<5;i++){const a=i/5*Math.PI*2-Math.PI/2,x=cx+Math.cos(a)*k*.9,y=cy+Math.sin(a)*k*.9;
+    const st=el('path',{d:`M${x} ${y-z}Q${x} ${y} ${x+z} ${y}Q${x} ${y} ${x} ${y+z}Q${x} ${y} ${x-z} ${y}Q${x} ${y} ${x} ${y-z}Z`,fill:'#FFE14D',stroke:INK,'stroke-width':2,'pointer-events':'none'},svg);
+    st.style.transformOrigin=`${x}px ${y}px`;st.animate([{transform:'scale(.2)',opacity:1},{transform:'scale(1.1)',opacity:1,offset:.5},{transform:'scale(.6)',opacity:0}],{duration:650}).onfinish=()=>st.remove()}}
 function home(p){p.parked=false;p.x=p.hx;p.y=p.hy;p.s=geo.ts;place(p)}
 function wiggle(p){p.g.classList.remove('wig');void p.g.getBoundingClientRect();p.g.classList.add('wig')}
 function flyGem(p){const r=svg.getBoundingClientRect(),gr=$('#gem').getBoundingClientRect();
