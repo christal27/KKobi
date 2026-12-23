@@ -48,6 +48,11 @@ header nav button[aria-pressed=true]{background:#FFD600}
 @keyframes cheer{0%,100%{transform:none}15%{transform:scale(1.12,.88)}55%{transform:translateY(-20px) scale(1.12)}}
 @keyframes bye{to{transform:scale(.2);opacity:0}}
 .still .leg1,.still .leg2{animation:none}
+/* 멀리서 볼 때는 팻말을 작게 */
+.far .pin svg{width:40px;height:46px}.far .pin.home svg{width:42px;height:48px}.far .pin.q svg,.far .pin.peek svg{width:50px;height:57px}
+.far .pin b{font-size:17px;padding:0 8px;margin-bottom:2px}
+.far .pin.duil b{top:8px}
+.far .walker{width:34px;height:45px}.far .walker.cheer{margin-left:34px}.far .walker.near.cheer{margin-left:0}
 /* 결과 */
 #card{position:absolute;z-index:7;left:50%;top:16px;transform:translateX(-50%);background:#fff;border:4px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:10px 16px 12px;display:flex;align-items:center;gap:18px;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
 #card h2{margin:0;font-size:34px;line-height:1.2;white-space:nowrap}
@@ -239,23 +244,26 @@ const homeEl=pinEl('home','두일유치원',homeSvg);new maplibregl.Marker({elem
 homeEl.onclick=()=>{if(mode==='sky')goHome()};
 for(const s of S){s.el=pinEl('off'+(s.near?' duil':''),s.n+'초',schoolSvg(s.c).replace('<svg','<svg class="nm"')+qSvg);s.mk=new maplibregl.Marker({element:s.el,anchor:'bottom'}).setLngLat(s.p).addTo(map);
   s.el.onclick=()=>{if(mode==='sky')fly(s);if(mode==='where')guess(s)};
-  if(s.near)map.on('zoom',()=>s.mk.setOffset([map.getZoom()<15.5?44:0,0]));
+  if(s.near)map.on('zoom',()=>{const o=side(s);s.mk.setOffset([o,0]);s.el.classList.toggle('duil',o>0)});
   // 길을 따라 걷기 위한 누적 거리
   const X=88150,Y=111000;s.cum=[0];for(let i=1;i<s.path.length;i++){const a=s.path[i-1],b=s.path[i];s.cum.push(s.cum[i-1]+Math.hypot((a[0]-b[0])*X,(a[1]-b[1])*Y))}}
 function along(s,k){const T=s.cum[s.cum.length-1]*k;let i=1;while(i<s.cum.length-1&&s.cum[i]<T)i++;const a=s.path[i-1],b=s.path[i],r=(T-s.cum[i-1])/((s.cum[i]-s.cum[i-1])||1);const q=[a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r];return{q,line:[...s.path.slice(0,i),q]}}
 const shown=new Map();
+// 유치원 바로 옆 학교는 멀리서 보면 핀이 겹쳐서 옆으로 비켜 세운다. 아이와 선도 같은 만큼 비켜 핀에 닿게 한다
+function side(s){return s.near&&map.getZoom()<15.5?38:0}
+const farCls=()=>map.getContainer().classList.toggle('far',map.getZoom()<15.5);map.on('zoom',farCls);farCls();
 /* 걷는 동안의 선은 아이와 같은 순간에 화면 위에 바로 그리고, 다 걸으면 지도 위 선으로 바꾼다 */
 const trail=document.createElementNS('http://www.w3.org/2000/svg','svg');trail.id='trail';map.getCanvasContainer().appendChild(trail);
-function drawTrail(){for(const [s,k] of shown){if(!s.tr)continue;const pts=along(s,k).line.map(p=>{const q=map.project(p);return q.x.toFixed(1)+','+q.y.toFixed(1)}).join(' ');for(const l of s.tr)l.setAttribute('points',pts)}}
+function drawTrail(){for(const [s,k] of shown){if(!s.tr)continue;const o=side(s),A=along(s,k).line,n=A.length-1;const pts=A.map((p,i)=>{const q=map.project(p);return (q.x+(o?o*k*i/n:0)).toFixed(1)+','+q.y.toFixed(1)}).join(' ');for(const l of s.tr)l.setAttribute('points',pts)}}
 map.on('move',drawTrail);
 function trailOn(s){if(s.tr)return;s.tr=[['#3B2150',(s.w||7)+5],[s.c,s.w||7]].map(([c,w])=>{const l=document.createElementNS('http://www.w3.org/2000/svg','polyline');l.setAttribute('stroke',c);l.setAttribute('stroke-width',w);trail.appendChild(l);return l})}
 function trailOff(s){s.tr?.forEach(l=>l.remove());s.tr=null}
-function settle(){const src=map.getSource('routes');if(src)src.setData({type:'FeatureCollection',features:[...shown].filter(e=>e[1]>=1).map(([s])=>({type:'Feature',properties:{c:s.c,w:s.w||7},geometry:{type:'LineString',coordinates:s.path}}))})}
+function settle(){const src=map.getSource('routes');if(src)src.setData({type:'FeatureCollection',features:[...shown].filter(e=>e[1]>=1&&!e[0].near).map(([s])=>({type:'Feature',properties:{c:s.c,w:s.w||7},geometry:{type:'LineString',coordinates:s.path}}))})}
 function clearRoutes(){const all=new Set([...S,...shown.keys()]);shown.clear();settle();for(const s of all){trailOff(s);clearTimeout(s.bye);if(s.wk){s.wk.remove();s.wk=null}}}
-function walkTo(s,k){shown.set(s,k);if(!s.wk){const d=document.createElement('div');d.className='walker'+(s.near?' near':'')+(s.k?' go '+s.k:'');d.innerHTML=kid(s.c);s.wk=new maplibregl.Marker({element:d,anchor:'bottom'}).setLngLat(HOME).addTo(map)}s.wk.getElement().classList.remove('still');trailOn(s);s.wk.setLngLat(along(s,k).q);drawTrail();if(k>=1)arrive(s)}
+function walkTo(s,k){shown.set(s,k);if(!s.wk){const d=document.createElement('div');d.className='walker'+(s.near?' near':'')+(s.k?' go '+s.k:'');d.innerHTML=kid(s.c);s.wk=new maplibregl.Marker({element:d,anchor:'bottom'}).setLngLat(HOME).addTo(map)}s.wk.getElement().classList.remove('still');trailOn(s);s.wk.setLngLat(along(s,k).q);if(s.near){const o=side(s);s.wk.setOffset([o*k,0]);s.wk.getElement().classList.toggle('near',o>0)}drawTrail();if(k>=1)arrive(s)}
 /* 도착: 만세를 부르고 사라진다 */
 const CHEER=1900;
-function arrive(s){const w=s.wk;w.getElement().classList.add('still','cheer');[784,988,1319].forEach((f,i)=>tone(f,i*.12,.25));settle();clearTimeout(s.bye);s.bye=setTimeout(()=>{w.remove();if(s.wk===w)s.wk=null;trailOff(s)},CHEER)}
+function arrive(s){const w=s.wk;w.getElement().classList.add('still','cheer');[784,988,1319].forEach((f,i)=>tone(f,i*.12,.25));settle();clearTimeout(s.bye);s.bye=setTimeout(()=>{w.remove();if(s.wk===w)s.wk=null;if(!s.near)trailOff(s)},CHEER)}
 
 /* 순서 */
 let run=0,mode='sky',cur=null;
@@ -266,7 +274,8 @@ function pins(f){for(const s of S){const v=f(s);s.el.classList.toggle('off',!v);
 function card(s){$('#card').hidden=!s;if(!s)return;$('#card h2').textContent=s.n+'초등학교';$('#card h2').style.color=s.c;$('#card .d').innerHTML=s.near?'유치원 바로 옆':`걸어서 약 ${mins(s.L)}분<small>${round10(s.L).toLocaleString()} m</small>`}
 function press(s){document.querySelectorAll('#dock button').forEach((b,i)=>b.setAttribute('aria-pressed',S[i]===s))}
 async function goHome(){const id=++run;map.stop();cur=null;card(null);press(null);clearRoutes();pins(()=>0);await cam({center:HOME,zoom:16.9,pitch:58,bearing:-18},map.getZoom()<15.5?2600:1500);return id===run}
-async function rise(id){await cam(topView(),3800);return id===run}
+const closeView=s=>({center:[(HOME[0]+s.p[0])/2,(HOME[1]+s.p[1])/2],zoom:17.3,pitch:0,bearing:0});
+async function rise(id,s){await cam(s.near?closeView(s):topView(),s.near?2400:3800);return id===run}
 async function showWay(s,id){pins(x=>x===s?'on':0);s.el.classList.add('drop');tone(880);tone(1175,.1);await wait(800);if(id!==run)return false;return walk(s,id)}
 async function walk(s,id,from=0,to=1){
   const D=(900+s.L*1.1)*(to-from),t0=performance.now();
@@ -275,7 +284,7 @@ async function dive(s,id){await cam({center:s.p,zoom:16.7,pitch:56,bearing:s.p[0
 async function fly(s){const id=++run;map.stop();cur=s;card(null);press(s);clearRoutes();pins(()=>0);say(s.n+'초등학교를 찾아라');
   const near=map.getZoom()>16&&Math.hypot(map.getCenter().lng-HOME[0],map.getCenter().lat-HOME[1])<.001;
   if(!near)await cam({center:HOME,zoom:16.9,pitch:58,bearing:-18},2200);if(id!==run)return;await wait(500);if(id!==run)return;
-  if(!await rise(id))return;await wait(300);if(id!==run)return;if(!await showWay(s,id))return;await wait(CHEER+150);if(id!==run)return;await dive(s,id)}
+  if(!await rise(id,s))return;await wait(300);if(id!==run)return;if(!await showWay(s,id))return;await wait(CHEER+150);if(id!==run)return;await dive(s,id)}
 
 /* 글자 찾기 */
 let bag=[],word=null,at=0;
@@ -292,7 +301,7 @@ async function pick(b,c){const L=[...word.n];if(at>=L.length)return;const cell=$
   if(c!==L[at]){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(220,0,.2);setTimeout(()=>b.classList.remove('no'),420);return}
   const id=run;say(c);tone(660+at*120,0,.3);const g=$('#game').getBoundingClientRect(),r=cell.getBoundingClientRect();b.style.left=r.left-g.left+r.width/2+'px';b.style.top=r.top-g.top+r.height/2+'px';b.classList.add('go');cell.classList.remove('now');cell.classList.add('ok');at++;
   if(at<L.length){$('#cells').children[at].classList.add('now');return}
-  const s=word;const my=++run;chime();await wait(1300);if(my!==run)return;$('#game').hidden=true;if(!await showWay(s,my))return;await wait(CHEER+150);if(my!==run)return;if(await dive(s,my))$('#next').hidden=false}
+  const s=word;const my=++run;chime();await wait(1300);if(my!==run)return;$('#game').hidden=true;if(s.near){await cam(closeView(s),2200);if(my!==run)return}if(!await showWay(s,my))return;await wait(CHEER+150);if(my!==run)return;if(await dive(s,my))$('#next').hidden=false}
 $('#next').onclick=()=>mode==='where'?newWhere():mode==='draw'?newDraw():newWord();
 
 /* 어디일까요: 위치만 보고 학교 고르기 */
@@ -306,7 +315,7 @@ async function newWhere(){const id=++run;map.stop();card(null);press(null);clear
 async function guess(s){if(busy||!goal||found.has(s))return;const el=s.el;
   if(s!==goal){if(el.classList.contains('peek'))return;const id=run;el.classList.remove('q');el.classList.add('peek','no');tone(220,0,.2);say(s.n+'초등학교');await wait(1700);if(id!==run||found.has(s))return;el.classList.remove('peek','no');el.classList.add('q');return}
   busy=true;const id=++run;found.add(s);wherePins();s.el.classList.add('on');$('#hint').disabled=true;$('#ask h2').innerHTML=`<b>${s.n}초등학교</b>`;chime();say('딩동댕! '+s.n+'초등학교');
-  await wait(700);if(id!==run)return;if(!await walk(s,id,hinted))return;await wait(CHEER+150);if(id!==run)return;
+  await wait(700);if(id!==run)return;if(s.near){clearRoutes();hinted=0;await cam(closeView(s),2000);if(id!==run)return}if(!await walk(s,id,hinted))return;await wait(CHEER+150);if(id!==run)return;
   s.el.classList.remove('on');$('#hint').hidden=true;$('#next').textContent=left.length?'다음 학교':'처음부터';$('#next').hidden=false;if(!left.length)chime()}
 $('#hint').onclick=async()=>{if(busy||hinted)return;busy=true;$('#hint').disabled=true;const id=run;if(await walk(goal,id,0,.5)){hinted=.5;goal.wk.getElement().classList.add('still');busy=false}};
 $('#ask h2').onclick=()=>{if(!busy&&goal)say(goal.n+'초등학교는 어디일까요?')};
