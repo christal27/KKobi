@@ -117,7 +117,7 @@ const PAPER=['#FFFFFF',COL.bottom];
 const SECTIONS=[
  {name:'조각',sub:'작은 색종이',bg:'#FFD9D6'},
  {name:'블록',sub:'조각 6개',bg:'#D6F0FF'},
- {name:'붙이기',sub:'블록 8개',bg:'#D9F7E4'},
+ {name:'붙이기',sub:'블록 4개',bg:'#D9F7E4'},
  {name:'놀기',sub:'',bg:'#FFF3B0'}
 ];
 const STEPS=[];
@@ -145,12 +145,13 @@ add(1,'assemble','바닥에 놓기',{n:0});
 add(1,'assemble','옆에 풀로 붙이기',{n:1});
 add(1,'assembleRest','나머지도 똑같이 붙이기',{len:4300});
 add(1,'cubeDone','블록 완성!',{done:1});
-add(1,'eight','같은 블록 8개 만들기');
-add(2,'gather','네 개씩 두 줄로 놓기');
-add(2,'tapeOne','테이프로 잇기');
-add(2,'tapeRest','나머지도 똑같이 잇기',{len:6200});
+add(1,'eight','같은 블록 4개 만들기');
+add(2,'gather','두 개씩 두 줄로 놓기');
+add(2,'tapeOne','안쪽 옆면을 테이프로 잇기');
+add(2,'meet','테이프를 마주 보게 놓기');
+add(2,'tapeRest','앞뒤도 테이프로 잇기',{len:4600});
 add(2,'magicDone','매직블록 완성!',{done:1});
-['뒷줄을 위로 접기','양 끝을 앞으로 접기','위를 앞으로 펼치기','오른쪽을 위로 접기','양 끝을 왼쪽으로 접기','위를 왼쪽으로 펼치기'].forEach((c,i)=>add(3,'move',c,{n:i}));
+['앞뒤를 가운데로 밀기','양옆을 가운데로 밀기'].forEach((c,i)=>add(3,'move',c,{n:i}));
 
 /* ---------- 그리기 도구 ---------- */
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
@@ -307,17 +308,15 @@ function cube(m,k){const h=(k||0.988)*H;
     quad(m,[P(-1,-1),P(1,-1),P(1,1),P(-1,1)],COL[F.k],BW*1.25)});
 }
 
-/* ---------- 매직블록: 큐브 8개 (앞줄 0~3, 뒷줄 4~7) ---------- */
-const START=[0,1,2,3,4,5,6,7].map(i=>tr(i%4+H,(i>3?1:0)+H,H));
-// 테이프: [큐브a, 큐브b, 면(위 z / 옆 y), 자리]
+/* ---------- 매직블록: 블록 4개 (0 왼쪽 앞, 1 오른쪽 앞, 2 오른쪽 뒤, 3 왼쪽 뒤) ---------- */
+const START=[[0,0],[1,0],[1,1],[0,1]].map(([x,y])=>tr(x+H,y+H,H));
+// 테이프 네 곳: 안쪽 옆면 둘(왼쪽 줄, 오른쪽 줄), 앞면, 뒷면
 const TAPES=[
- {n:0,a:0,b:4,p:[0.5,1,1],u:'y',v:'x',nz:[0,0,1]},{n:0,a:3,b:7,p:[3.5,1,1],u:'y',v:'x',nz:[0,0,1]},
- {n:1,a:1,b:2,p:[2,0.5,1],u:'x',v:'y',nz:[0,0,1]},{n:1,a:5,b:6,p:[2,1.5,1],u:'x',v:'y',nz:[0,0,1]},
- {n:2,a:0,b:1,p:[1,0,0.5],u:'x',v:'z',nz:[0,-1,0]},{n:2,a:2,b:3,p:[3,0,0.5],u:'x',v:'z',nz:[0,-1,0]},
- {n:3,a:4,b:5,p:[1,2,0.5],u:'x',v:'z',nz:[0,1,0]},{n:3,a:6,b:7,p:[3,2,0.5],u:'x',v:'z',nz:[0,1,0]}];
+ {a:0,b:3,p:[1,1,.5],u:'y',v:'z',nz:[1,0,0]},{a:1,b:2,p:[1,1,.5],u:'y',v:'z',nz:[-1,0,0]},
+ {a:0,b:1,p:[1,0,.5],u:'x',v:'z',nz:[0,-1,0]},{a:3,b:2,p:[1,2,.5],u:'x',v:'z',nz:[0,1,0]}];
 const AX={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
 const inv0=START.map(m=>tr(-m[3],-m[7],-m[11]));
-function tape(T,ms,grow,alpha,lift){ // ms: 큐브 8개의 지금 자리
+function tape(T,ms,grow,alpha,lift){ // ms: 블록 4개의 지금 자리
   const u=AX[T.u],v=AX[T.v],len=0.34*grow,wd=0.36;
   [[T.a,-1],[T.b,1]].forEach(([i,s])=>{
     const m=mul(ms[i],inv0[i]);
@@ -325,27 +324,12 @@ function tape(T,ms,grow,alpha,lift){ // ms: 큐브 8개의 지금 자리
     quad(m,[P(0,-wd),P(s*len,-wd),P(s*len,wd),P(0,wd)],'#FFFFFF',alpha<1?0:0.02,alpha);
   });
 }
-// 움직임 6가지: 무리, 축, 축이 지나는 점. 여섯 번이면 처음 모양과 같아져 끝없이 이어진다
-const MOVES=[
- [{g:[4,5,6,7],ax:'x',p:[0,1,1]}],
- [{g:[0,4],ax:'z',p:[1,0,0]},{g:[3,7],ax:'z',p:[3,0,0]}],
- [{g:[4,5,6,7],ax:'x',p:[0,-1,1]}],
- [{g:[2,3,6,7],ax:'y',p:[2,0,1]}],
- [{g:[1,2],ax:'z',p:[1,0,0]},{g:[5,6],ax:'z',p:[1,-2,0]}],
- [{g:[2,3,6,7],ax:'y',p:[0,0,1]}]];
-const cen=ms=>{const c=[0,0,0];ms.forEach(m=>{c[0]+=m[3]/ms.length;c[1]+=m[7]/ms.length;c[2]+=m[11]/ms.length});return c};
-function moveAt(ms,k,t){ // k번째 움직임을 t만큼
-  const odd=Math.floor(k/6)%2===1,out=ms.slice(),all=MOVES[k%6].flatMap(G=>G.g),rest=cen(ms.filter((m,i)=>!all.includes(i)));
-  MOVES[k%6].forEach(G=>{
-    const p=odd?[2-G.p[0],-G.p[1],G.p[2]]:G.p,c=cen(G.g.map(i=>ms[i]));
-    const far=s=>{const q=app(rotAt(G.ax,p,s*Math.PI/2),c);return Math.hypot(q[0]-rest[0],q[1]-rest[1],q[2]-rest[2])};
-    const s=far(1)>far(-1)?1:-1,R=rotAt(G.ax,p,s*Math.PI*t);
-    G.g.forEach(i=>out[i]=mul(R,ms[i]));
-  });
-  return out;
+// 움직임: 앞뒤 이음매가 가운데로 들어오며 네 블록이 90도씩 돈다. t 0 처음 모양 ~ 1 뒤집힌 모양
+function ringAt(t){
+  const a=t*Math.PI/2,c=1-Math.cos(a),turn=(p,dy,ang)=>mul(tr(0,dy,0),rotAt('z',p,ang));
+  return[[[1,0,0],c,a],[[1,0,0],c,-a],[[1,2,0],-c,a],[[1,2,0],-c,-a]].map((g,i)=>mul(turn(...g),START[i]));
 }
-const STATES=[START];for(let k=0;k<12;k++)STATES.push(moveAt(STATES[k],k,1).map(m=>m.map(v=>Math.round(v*2)/2)));
-function magic(ms,k){ms.forEach(m=>cube(m));TAPES.forEach(T=>tape(T,ms,1,0.45))}
+function magic(ms){ms.forEach(m=>cube(m));TAPES.forEach(T=>tape(T,ms,1,0.45))}
 
 /* ---------- 장면 ---------- */
 const CAM={yaw:-0.5,pitch:0.62};
@@ -356,6 +340,8 @@ function stars(ms){ // 완성 축하 별
     const w=1+0.05*Math.sin(ms/300+j),x=Math.cos(a)*92*w,y=Math.sin(a)*74*w+6,z=9*q;
     el('path',{d:`M${x} ${y-z} L${x+z*.3} ${y-z*.3} L${x+z} ${y} L${x+z*.3} ${y+z*.3} L${x} ${y+z} L${x-z*.3} ${y+z*.3} L${x-z} ${y} L${x-z*.3} ${y-z*.3}Z`,fill:'#FFD43B',stroke:INK,'stroke-width':2.5,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},svg)}
 }
+const GAP=.9; // 테이프 붙일 때 두 줄 사이
+function columns(g,s){const m=START.map((M,i)=>mul(tr((i===1||i===2?1:-1)*g/2,(i>1?1:-1)*s/2,0),M));m.forEach(M=>cube(M));return m}
 const SCENES={
   wings(st,ms){const t=ease(clamp01((ms-900)/1500)),c=ease(clamp01(ms/1500));
     unit(ID,COL.bottom,mix(Math.PI,Math.PI/2,t));
@@ -371,27 +357,28 @@ const SCENES={
     FACES.forEach((F,i)=>{const t=i<2?1:clamp01((ms-300-(i-2)*850)/750);if(t>0)unit(place(F,.8*(1-ease(t))),COL[F.k],Math.PI/2)});
     return{c:[0,0,.12],r:1.2,yaw:-.45,pitch:.72}},
   cubeDone(st,ms){const k=1+.2*Math.sin(clamp01(ms/700)*Math.PI);cube(mul(rot('z',ms/1400),scl(k)),1);stars(ms);return{c:[0,0,0],r:1.25,full:1,...CAM}},
-  eight(st,ms){for(let i=0;i<8;i++)cube(mul(tr((i%4-1.5)*1.6,(i>3?.8:-.8),0),scl(pop((ms-200-i*200)/420))));return{c:[0,0,0],r:3.4,yaw:-.2,pitch:.75}},
-  gather(st,ms){const t=ease(clamp01((ms-500)/1300));for(let i=0;i<8;i++)cube(tr(mix(1.6,1,t)*(i%4-1.5),mix(1.6,1,t)*(i>3?.5:-.5),0));return{c:[0,0,0],r:mix(3.4,2.35,t),yaw:mix(-.2,-.35,t),pitch:.75}},
-  tapeOne(st,ms){START.forEach(m=>cube(m));const q=ease(clamp01((ms-900)/900));
-    if(q>0)tape(TAPES[0],START,Math.max(.05,q),1,(1-q)*.5);
-    const z=ease(clamp01(ms/900));return{c:[2,1,.5],r:2.35,yaw:-.35,pitch:mix(.75,.95,z)}},
-  tapeRest(st,ms){ // 위 네 곳 → 앞 옆면 → 돌려서 뒤 옆면
-    const at=[0,500,850,1200,2200,2550,4300,4650];START.forEach(m=>cube(m));
-    TAPES.forEach((T,j)=>{const q=j?ease(clamp01((ms-at[j])/350)):1;if(q>0)tape(T,START,Math.max(.05,q),1,(1-q)*.35)});
-    const a=ease(clamp01((ms-1550)/600)),b=ease(clamp01((ms-3000)/1200));
-    return{c:[2,1,.5],r:2.35,yaw:mix(-.35,Math.PI-.35,b),pitch:mix(.95,.5,a)}},
-  magicDone(st,ms){const t=ease(clamp01(ms/900));magic(START);stars(ms);return{c:[2,1,.5],r:2.6,full:1,yaw:mix(Math.PI-.35,Math.PI*2-.4,t),pitch:.65}},
-  move(st,ms){return play(st.n+ease(clamp01((ms-600)/1700)))}
+  eight(st,ms){for(let i=0;i<4;i++)cube(mul(tr((i%2-.5)*1.7,(i>1?.85:-.85),0),scl(pop((ms-200-i*300)/420))));return{c:[0,0,0],r:2.1,yaw:-.3,pitch:.75}},
+  gather(st,ms){const t=ease(clamp01((ms-500)/1300));columns(mix(.7,GAP,t),mix(.7,0,t));return{c:[1,1,.5],r:2.1,yaw:-.3,pitch:.75}},
+  tapeOne(st,ms){ // 왼쪽 줄은 천천히, 오른쪽 줄은 빠르게
+    const ms4=columns(GAP,0),q=ease(clamp01((ms-900)/800)),w=ease(clamp01((ms-2700)/400)),b=ease(clamp01((ms-1900)/700));
+    if(q>0)tape(TAPES[0],ms4,Math.max(.05,q),1,(1-q)*.35);if(w>0)tape(TAPES[1],ms4,Math.max(.05,w),1,(1-w)*.35);
+    return{c:[1,1,.5],r:2.1,yaw:mix(mix(-.3,.75,ease(clamp01(ms/800))),-.75,b),pitch:.6}},
+  meet(st,ms){const t=ease(clamp01((ms-900)/1500)),m=columns(GAP*(1-t),0);tape(TAPES[0],m,1,1);tape(TAPES[1],m,1,1);
+    return{c:[1,1,.5],r:mix(2.1,1.75,t),yaw:mix(-.75,-.35,t),pitch:mix(.95,.6,t)}},
+  tapeRest(st,ms){ // 앞면 → 돌려서 뒷면
+    START.forEach(m=>cube(m));const at=[-1,-1,500,2600],b=ease(clamp01((ms-1400)/1100));
+    TAPES.forEach((T,j)=>{const q=at[j]<0?1:ease(clamp01((ms-at[j])/600));if(q>0)tape(T,START,Math.max(.05,q),1,(1-q)*.35)});
+    return{c:[1,1,.5],r:1.75,yaw:mix(-.35,Math.PI-.35,b),pitch:.6}},
+  magicDone(st,ms){const t=ease(clamp01(ms/900));magic(START);stars(ms);return{c:[1,1,.5],r:1.75,full:1,yaw:mix(Math.PI-.35,Math.PI*2-.4,t),pitch:.65}},
+  move(st,ms){return play(st.n+ease(clamp01((ms-600)/2000)))}
 };
-function play(v){ // v번째 움직임까지 한 모습
-  const k=Math.floor(v)%12,t=v-Math.floor(v),ms=t?moveAt(STATES[k],k,t):STATES[k],a=cen(STATES[k]),b=cen(STATES[k+1]);
-  magic(ms);
-  return{c:a.map((x,i)=>mix(x,b[i],t)),r:2.8,yaw:-.45,pitch:.68};
+function play(v){ // 0→1 뒤집기, 1→2 되돌리기, 끝없이 되풀이
+  const f=v%2;magic(ringAt(f<1?f:2-f));
+  return{c:[1,1,.5],r:1.95,yaw:-.4,pitch:.82};
 }
 function heroRun(host,cam){ // 첫 화면과 끝 화면: 저절로 계속 뒤집히는 매직블록
   host.appendChild(cv);cancelAnimationFrame(raf);const s=performance.now();
-  const run=now=>{const p=Math.max(0,now-s)/1900,k=Math.floor(p);flush(play((k+ease(clamp01((p-k)*1.45-.3)))%12));raf=requestAnimationFrame(run)};
+  const run=now=>{const p=Math.max(0,now-s)/1900,k=Math.floor(p);flush(play((k+ease(clamp01((p-k)*1.45-.3)))%2));raf=requestAnimationFrame(run)};
   raf=requestAnimationFrame(run);
 }
 
