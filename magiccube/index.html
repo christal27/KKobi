@@ -94,87 +94,102 @@ function clipHalf(poly,n,c,sign){ // sign*(x·n-c) >= 0 인 쪽만
   return out.length>2&&Math.abs(area(out))>0.05?out:null;
 }
 function foldLine(P,Q){const d=sub(Q,P),L=Math.hypot(d[0],d[1]),n=[d[0]/L,d[1]/L],M=[(P[0]+Q[0])/2,(P[1]+Q[1])/2];return{n,M,c:dot(M,n)}}
-function splitFold(faces,P,Q){
+/* 종이 한 겹: p 모양, s 보이는 쪽(0 흰 쪽, 1 색 쪽), k 부분 이름, u 색종이(r 빨강, y 노랑), c 접은 자국 */
+const PAL={r:['#FFFFFF','#FF5A5F'],y:['#FFFFFF','#FFD43B']};
+const mapF=(f,fn,turn)=>({p:f.p.map(fn),s:turn?1-f.s:f.s,k:f.k,u:f.u,c:f.c.map(g=>g.map(fn))});
+function clipSeg(g,n,c,sign){
+  const a=sign*(dot(g[0],n)-c),b=sign*(dot(g[1],n)-c);if(a<=.01&&b<=.01)return null;if(a>=0&&b>=0)return g;
+  const t=a/(a-b),m=[g[0][0]+(g[1][0]-g[0][0])*t,g[0][1]+(g[1][1]-g[0][1])*t];return a>0?[g[0],m]:[m,g[1]];
+}
+function splitFold(faces,P,Q,only){
   const {n,c}=foldLine(P,Q),keep=[],move=[];
-  faces.forEach(f=>{const k=clipHalf(f.p,n,c,1),m=clipHalf(f.p,n,c,-1);if(k)keep.push({p:k,s:f.s});if(m)move.push({p:m,s:f.s})});
+  faces.forEach(f=>{
+    if(only&&!only.includes(f.k)){keep.push(f);return}
+    [[1,keep],[-1,move]].forEach(([sg,out])=>{const p=clipHalf(f.p,n,c,sg);if(p)out.push({p,s:f.s,k:f.k,u:f.u,c:f.c.map(g=>clipSeg(g,n,c,sg)).filter(Boolean)})});
+  });
   return{keep,move,n,c};
 }
+function addCrease(faces,P,Q,only){ // 접었다 편 자국 남기기
+  const {n,c}=foldLine(P,Q);
+  return faces.map(f=>{
+    if(only&&!only.includes(f.k))return f;
+    const h=[];f.p.forEach((a,i)=>{const b=f.p[(i+1)%f.p.length],x=dot(a,n)-c,y=dot(b,n)-c;if((x>0)!==(y>0)){const t=x/(x-y);h.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}});
+    return h.length===2?{...f,c:f.c.concat([h])}:f;
+  });
+}
 function applyOp(faces,op){
-  if(op.t==='flip'){const b=bbox(faces),cx=(b[0]+b[2])/2;return faces.map(f=>({p:f.p.map(q=>[2*cx-q[0],q[1]]),s:1-f.s})).reverse()}
-  const {keep,move,n,c}=splitFold(faces,op.P,op.Q);
+  if(op.t==='flip'){const b=bbox(faces),cx=(b[0]+b[2])/2;return faces.map(f=>mapF(f,q=>[2*cx-q[0],q[1]],1)).reverse()}
+  if(op.crease)return addCrease(faces,op.P,op.Q,op.only);
+  const {keep,move,n,c}=splitFold(faces,op.P,op.Q,op.only);
   const refl=q=>{const s=dot(q,n)-c;return[q[0]-2*s*n[0],q[1]-2*s*n[1]]};
-  return keep.concat(move.map(f=>({p:f.p.map(refl),s:1-f.s})).reverse());
+  return keep.concat(move.map(f=>{const g=mapF(f,refl,1);if(op.tag)g.k=op.tag;return g}).reverse());
 }
 function bbox(faces){let b=[1e9,1e9,-1e9,-1e9];faces.forEach(f=>f.p.forEach(q=>{b[0]=Math.min(b[0],q[0]);b[1]=Math.min(b[1],q[1]);b[2]=Math.max(b[2],q[0]);b[3]=Math.max(b[3],q[1])}));return b}
-const sq=(x0,y0,s)=>[{p:[[x0,y0],[x0+s,y0],[x0+s,y0+s],[x0,y0+s]],s:0}];
-
-/* ---------- 색 ---------- */
-// 큐브 여섯 면 색: 아래, 왼쪽, 오른쪽, 뒤, 앞, 위
-const COL={bottom:'#FF5A5F',left:'#3D8BFF',right:'#2EC27E',back:'#FF9F1C',front:'#FF6FB5',top:'#FFD43B'};
 
 /* ---------- 접는 순서 ---------- */
-const PAPER=['#FFFFFF',COL.bottom];
+// 한가운데 (100,100), 종이 꼭짓점은 가운데에서 100. 완성 딱지 한 변은 50
 const SECTIONS=[
- {name:'조각',sub:'작은 색종이',bg:'#FFD9D6'},
- {name:'큐브',sub:'조각 6개',bg:'#D6F0FF'},
- {name:'붙이기',sub:'큐브 8개',bg:'#D9F7E4'},
+ {name:'조각',sub:'색종이 1장',bg:'#FFD9D6'},
+ {name:'끼우기',sub:'조각 2개',bg:'#D6F0FF'},
  {name:'놀기',sub:'',bg:'#FFF3B0'}
 ];
-const STEPS=[];
-(function(){
-  let st=sq(0,0,200),creases=[];
-  [{P:[0,100],Q:[200,100],crease:[[100,0],[100,200]],cap:'반으로 접었다 펴기'},
-   {P:[0,100],Q:[100,100],cap:'가운데 선에 맞춰 접기'},
-   {P:[200,100],Q:[100,100],last:1,cap:'가운데 선에 맞춰 접기'},
-   {P:[100,200],Q:[100,0],crease:[[50,100],[150,100]],cap:'반으로 접었다 펴기'},
-   {P:[100,0],Q:[100,100],cap:'가운데 선에 맞춰 접기'},
-   {P:[100,200],Q:[100,100],cap:'가운데 선에 맞춰 접기'}
-  ].forEach(op=>{
-    const post=op.crease?st:applyOp(st,op);
-    STEPS.push({kind:'fold',si:0,op,pre:st,post,cap:op.cap,creases});
-    if(op.crease)creases=[op.crease]; else if(op.last)creases=[];
-    st=post;
-  });
-})();
-const add=(si,scene,cap,o)=>STEPS.push(Object.assign({kind:'3d',si,scene,cap},o));
-add(0,'wings','날개 세우기');
-add(0,'unitDone','조각 완성!',{done:1});
-add(0,'six','같은 조각 6개 만들기');
-['바닥에 놓기','왼쪽에 풀로 붙이기','오른쪽에 풀로 붙이기','뒤에 풀로 붙이기','앞에 풀로 붙이기','뚜껑 덮기'].forEach((c,i)=>add(1,'assemble',c,{n:i}));
-add(1,'cubeDone','큐브 완성!',{done:1});
-add(1,'eight','같은 큐브 8개 만들기');
-add(2,'gather','네 개씩 두 줄로 놓기');
-add(2,'tape','위 양 끝에 테이프',{n:0});
-add(2,'tape','위 가운데에 테이프',{n:1});
-add(2,'tape','앞 옆면에 테이프',{n:2});
-add(2,'tape','뒤로 돌려 옆면에 테이프',{n:3});
-add(2,'magicDone','매직큐브 완성!',{done:1});
-['뒷줄을 위로 접기','양 끝을 앞으로 접기','위를 앞으로 펼치기','오른쪽을 위로 접기','양 끝을 왼쪽으로 접기','위를 왼쪽으로 펼치기'].forEach((c,i)=>add(3,'move',c,{n:i}));
+const C0=[100,100],STEPS=[],HISTORY=[];
+const start=u=>[{p:[[100,0],[200,100],[100,200],[0,100]],s:0,k:'base',u,c:[]}];
+const UNIT_OPS=[
+ {P:[100,200],Q:[100,0],crease:1,cap:'세모로 접었다 펴기'},
+ {P:[0,100],Q:[200,100],crease:1,cap:'반대로 접었다 펴기'},
+ {P:[0,100],Q:C0,tag:'side',cap:'가운데로 접기'},
+ {P:[200,100],Q:C0,tag:'side',cap:'가운데로 접기'},
+ {P:[100,200],Q:C0,tag:'dn',cap:'가운데로 접기'},
+ {P:[100,0],Q:C0,tag:'up',cap:'가운데로 접기'},
+ {P:C0,Q:[100,200],only:['dn'],cap:'아래쪽 펼치기'},
+ {P:[100,200],Q:[100,50],crease:1,cap:'윗선에 맞춰 접었다 펴기'},
+ {P:C0,Q:[100,0],only:['up'],cap:'위쪽 펼치기'},
+ {P:[100,0],Q:[100,150],crease:1,cap:'아랫선에 맞춰 접었다 펴기'},
+ {P:[50,100],Q:C0,cap:'가운데 선에 맞춰 접기'},
+ {P:[150,100],Q:C0,cap:'가운데 선에 맞춰 접기'},
+ {P:[100,200],Q:[100,50],tag:'f1',cap:'접은 선 따라 위로 접기'},
+ {P:[100,50],Q:[150,100],only:['f1'],cap:'비스듬히 돌려 접기'},
+ {P:[100,0],Q:[100,150],tag:'f2',cap:'접은 선 따라 아래로 접기'},
+ {P:[100,150],Q:[50,100],only:['f2'],cap:'비스듬히 돌려 접기'}];
+const foldStep=(si,op,pre)=>{const post=applyOp(pre,op);STEPS.push({kind:'fold',si,op,pre,post,cap:op.cap});return post};
+let st0=start('r');HISTORY.push(st0);
+UNIT_OPS.forEach(op=>{st0=foldStep(0,op,st0);HISTORY.push(st0)});
+STEPS.push({kind:'done',si:0,done:1,pre:st0,post:st0,cap:'조각 완성!'});
+STEPS.push({kind:'scene',scene:'second',si:0,cap:'다른 색으로 하나 더 접기',vb:[-150,-15,500,230]});
+const POINTS=[{P:[150,100],Q:C0,only:['f1'],crease:1,cap:'뾰족한 끝을 접었다 펴기'},{P:[50,100],Q:C0,only:['f2'],crease:1,cap:'반대쪽도 접었다 펴기'}];
+POINTS.forEach(op=>{st0=foldStep(0,op,st0)});
+// 끼우기: 두 조각을 옆으로 돌려 놓기
+const quarter=q=>[q[1],200-q[0]];
+const named=(fs,u,m)=>fs.map(f=>({...f,u,k:m[f.k]||m.base}));
+const RED=named(st0.map(f=>mapF(f,quarter)),'r',{base:'Rb',f1:'RR',f2:'RL'});
+const YFRONT=named(st0.map(f=>mapF(f,q=>{const r=quarter([200-q[0],q[1]]);return[200-r[0],r[1]]})),'y',{base:'B',f1:'FR',f2:'FL'});
+const YEL=applyOp(YFRONT,{t:'flip'});
+const part=(fs,...ks)=>ks.flatMap(k=>fs.filter(f=>f.k===k));
+let red=foldStep(1,{P:C0,Q:[50,100],only:['RL'],cap:'왼쪽 날개 펼치기'},RED);
+red=foldStep(1,{P:C0,Q:[150,100],only:['RR'],cap:'오른쪽 날개 펼치기'},red);
+STEPS.push({kind:'scene',scene:'place',si:1,cap:'노랑을 뒤집어 올리기',vb:[-20,-75,240,260]});
+const mid=part(red,'Rb','RL').concat(part(YEL,'FR','FL'),part(red,'RR'),part(YEL,'B'));
+STEPS.push({kind:'scene',scene:'tuck',side:1,si:1,cap:'노랑 아래로 날개 넣기',vb:[-8,18,216,164],pre:mid,op:{P:[175,100],Q:[75,100],only:['RR']}});
+const mid2=part(red,'Rb').concat(part(YEL,'FR'),part(red,'RL'),part(YEL,'FL'),part(RED,'RR'),part(YEL,'B'));
+STEPS.push({kind:'scene',scene:'tuck',side:-1,si:1,cap:'반대쪽 날개도 넣기',vb:[-8,18,216,164],pre:mid2,op:{P:[25,100],Q:[125,100],only:['RL']}});
+let all=part(RED,'Rb').concat(part(YEL,'FR'),part(RED,'RL'),part(YEL,'FL'),part(RED,'RR'),part(YEL,'B'));
+all=foldStep(1,{P:[100,50],Q:C0,only:['RR'],cap:'끝을 접어 풀로 붙이기'},all);
+// 붙이기는 한 번만 보여 주고, 나머지 세 곳은 한 장면에서 빠르게
+const REST=[];
+[{P:[100,150],Q:C0,only:['RL']},{t:'flip'},{P:[100,50],Q:C0,only:['FL']},{P:[100,150],Q:C0,only:['FR']}]
+  .forEach(op=>{const post=applyOp(all,op);REST.push({op,pre:all,post});all=post});
+STEPS.push({kind:'scene',scene:'rest',si:1,cap:'나머지도 똑같이 붙이기',vb:[30,30,140,140]});
+STEPS.push({kind:'done',si:1,done:1,pre:all,post:all,cap:'매직큐브 완성!'});
+STEPS.push({kind:'3d',scene:'open',si:2,cap:'비틀며 당기기'});
+STEPS.push({kind:'3d',scene:'close',si:2,cap:'반대로 비틀며 누르기'});
+STEPS.push({kind:'3d',scene:'many',si:2,cap:'여러 개 붙여 놀기'});
 
 /* ---------- 그리기 도구 ---------- */
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 const pstr=p=>p.map(q=>q[0].toFixed(2)+','+q[1].toFixed(2)).join(' ');
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const clamp01=t=>Math.max(0,Math.min(1,t));
-function drawFaces(g,faces,col,extra){faces.forEach(f=>el('polygon',Object.assign({points:pstr(f.p),fill:col[f.s],stroke:INK,'stroke-width':3,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},extra||{}),g))}
-
-/* 접히는 중간 모습 */
-function frameFaces(step,t,vb){
-  const op=step.op,th=ease(t)*Math.PI,cs=Math.cos(th),sn=Math.sin(th);
-  const C=[vb[0]+vb[2]/2,vb[1]+vb[3]/2],D=Math.max(vb[2],vb[3])*3;
-  const persp=(q,z)=>{const k=D/(D-z);return[C[0]+(q[0]-C[0])*k,C[1]+(q[1]-C[1])*k]};
-  if(op.t==='flip'){
-    const b=bbox(step.pre),cx=(b[0]+b[2])/2;
-    let fs=step.pre.map(f=>({p:f.p.map(q=>{const s=q[0]-cx;return persp([cx+s*cs,q[1]],-s*sn)}),s:cs>=0?f.s:1-f.s}));
-    if(cs<0)fs.reverse();
-    return{under:[],moving:fs,shade:0};
-  }
-  const {keep,move,n,c}=splitFold(step.pre,op.P,op.Q);
-  let mv=move.map(f=>({p:f.p.map(q=>{const d=c-dot(q,n);const F=[q[0]+d*n[0],q[1]+d*n[1]];return persp([F[0]-n[0]*d*cs,F[1]-n[1]*d*cs],d*sn)}),s:cs>=0?f.s:1-f.s}));
-  if(cs<0)mv.reverse();
-  return{under:keep,moving:mv,shade:sn};
-}
-
 /* 접는 선과 화살표 */
 function guide(g,step,vb,alpha){
   const op=step.op,unit=Math.max(vb[2],vb[3]);
@@ -197,7 +212,7 @@ function guide(g,step,vb,alpha){
   const seg=clipSegToFaces(A,B,step.pre,unit*0.05);
   if(seg)el('line',{x1:seg[0][0],y1:seg[0][1],x2:seg[1][0],y2:seg[1][1],stroke:INK,'stroke-width':5,'stroke-dasharray':'14 10','stroke-linecap':'round','vector-effect':'non-scaling-stroke'},G);
   // 화살표: 접히는 부분 가운데 → 접힌 뒤 자리
-  const {move}=splitFold(step.pre,op.P,op.Q);
+  const {move}=splitFold(step.pre,op.P,op.Q,op.only);
   let sx=0,sy=0,sa=0;move.forEach(f=>{const a=Math.abs(area(f.p));let mx=0,my=0;f.p.forEach(q=>{mx+=q[0];my+=q[1]});sx+=mx/f.p.length*a;sy+=my/f.p.length*a;sa+=a});
   const P0=[sx/sa,sy/sa],dd=c0=>c0; const s0=dot(P0,n)-dot(M,n);
   const P1=[P0[0]-2*s0*n[0],P0[1]-2*s0*n[1]];
@@ -209,7 +224,7 @@ function guide(g,step,vb,alpha){
   el('path',{d,fill:'none',stroke:INK,'stroke-width':17,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'},G);
   el('path',{d,fill:'none',stroke:'#FF4D8D','stroke-width':9,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'},G);
   const tg=sub(E,mid),tl=Math.hypot(tg[0],tg[1]);
-  arrowHead(G,E,[tg[0]/tl,tg[1]/tl],unit);
+  arrowHead(G,E,[tg[0]/tl,tg[1]/tl],Math.min(unit,L*7));
 }
 function arrowHead(G,tip,u,unit){
   const s=unit*0.075,w=[-u[1],u[0]];
@@ -225,15 +240,28 @@ function clipSegToFaces(A,B,faces,ext){ // 종이가 있는 구간만(양끝 조
 }
 function inside(q,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(((a[1]>q[1])!==(b[1]>q[1]))&&(q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0]))c=!c}return c}
 
+function drawFaces(g,faces){faces.forEach(f=>{
+  el('polygon',{points:pstr(f.p),fill:PAL[f.u][f.s],stroke:INK,'stroke-width':3,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},g);
+  f.c.forEach(c=>el('line',{x1:c[0][0],y1:c[0][1],x2:c[1][0],y2:c[1][1],stroke:INK,'stroke-width':1.6,opacity:.4,'vector-effect':'non-scaling-stroke'},g))})}
+/* 접히는 중간 모습 */
+function persp(vb){const C=[vb[0]+vb[2]/2,vb[1]+vb[3]/2],D=Math.max(vb[2],vb[3])*3;return(q,z)=>{const k=D/(D-z);return[C[0]+(q[0]-C[0])*k,C[1]+(q[1]-C[1])*k]}}
+function turnFaces(faces,n,c,th,ps){ // 선(n,c)을 축으로 th만큼 들어 올리기
+  const cs=Math.cos(th),sn=Math.sin(th),out=faces.map(f=>mapF(f,q=>{const d=dot(q,n)-c;return ps([q[0]+n[0]*d*(cs-1),q[1]+n[1]*d*(cs-1)],Math.abs(d)*sn)},cs<0));
+  return cs<0?out.reverse():out;
+}
+function frameFaces(step,t,vb){
+  const op=step.op,th=ease(t)*Math.PI,ps=persp(vb);
+  if(op.t==='flip'){
+    const b=bbox(step.pre),cx=(b[0]+b[2])/2,cs=Math.cos(th),sn=Math.sin(th);
+    const fs=step.pre.map(f=>mapF(f,q=>ps([cx+(q[0]-cx)*cs,q[1]],-(q[0]-cx)*sn),cs<0));
+    return{under:[],moving:cs<0?fs.reverse():fs,shade:0};
+  }
+  const {keep,move,n,c}=splitFold(step.pre,op.P,op.Q,op.only);
+  return{under:keep,moving:turnFaces(move,n,c,th,ps),shade:Math.sin(th)};
+}
+const shift=(fs,dx,dy)=>fs.map(f=>mapF(f,q=>[q[0]+dx,q[1]+dy]));
+
 /* ---------- 입체 계산 (3x4 행렬) ---------- */
-const ID=[1,0,0,0, 0,1,0,0, 0,0,1,0];
-function mul(a,b){const o=[];for(let r=0;r<3;r++)for(let c=0;c<4;c++)o.push(a[r*4]*b[c]+a[r*4+1]*b[4+c]+a[r*4+2]*b[8+c]+(c===3?a[r*4+3]:0));return o}
-const tr=(x,y,z)=>[1,0,0,x, 0,1,0,y, 0,0,1,z];
-const scl=k=>[k,0,0,0, 0,k,0,0, 0,0,k,0];
-const app=(m,p)=>[0,4,8].map(r=>m[r]*p[0]+m[r+1]*p[1]+m[r+2]*p[2]+m[r+3]);
-function rot(axis,a){const c=Math.cos(a),s=Math.sin(a);
-  return axis==='x'?[1,0,0,0, 0,c,-s,0, 0,s,c,0]:axis==='y'?[c,0,s,0, 0,1,0,0, -s,0,c,0]:[c,-s,0,0, s,c,0,0, 0,0,1,0]}
-const rotAt=(axis,p,a)=>mul(mul(tr(p[0],p[1],p[2]),rot(axis,a)),tr(-p[0],-p[1],-p[2]));
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const mix=(a,b,t)=>a+(b-a)*t;
 
@@ -245,7 +273,7 @@ function initGL(){
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o};
   prog=gl.createProgram();
   gl.attachShader(prog,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec4 c;attribute vec4 e;attribute float w;uniform mat4 vp;varying vec4 vc;varying vec4 ve;varying float vw;void main(){vc=c;ve=e;vw=w;gl_Position=vp*vec4(p,1.);}'));
-  gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 vc;varying vec4 ve;varying float vw;void main(){float d=min(min(ve.x,ve.z-ve.x),min(ve.y,ve.w-ve.y));vec3 k=vec3(.231,.129,.314);float ink=vw>0.&&d<vw?1.:0.;float a=max(vc.a,ink*vc.a);gl_FragColor=vec4(mix(vc.rgb,k,ink)*a,a);}'));
+  gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 vc;varying vec4 ve;varying float vw;void main(){float d=min(min(ve.x,ve.y),min(ve.z,ve.w));vec3 k=vec3(.231,.129,.314);float ink=vw>0.&&d<vw?1.:0.;float a=max(vc.a,ink*vc.a);gl_FragColor=vec4(mix(vc.rgb,k,ink)*a,a);}'));
   gl.linkProgram(prog);gl.useProgram(prog);
   buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
   [['p',3,0],['c',4,12],['e',4,28],['w',1,44]].forEach(([n,k,o])=>{const l=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,48,o)});
@@ -255,13 +283,13 @@ function initGL(){
 if(gl){initGL();cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',initGL)}
 let quads=[];
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
-// 네모 한 장: 행렬 m, 꼭짓점 4개, 색, 테두리 두께, 투명도
-function quad(m,pts,col,border,alpha){
-  const q=pts.map(p=>app(m,p)),d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-  const n=cross([0,1,2].map(i=>q[1][i]-q[0][i]),[0,1,2].map(i=>q[3][i]-q[0][i])),L=Math.hypot(...n)||1;
-  const f=0.80+0.20*Math.abs(n[2]/L)+0.07*Math.abs(n[1]/L),c=hex(col).map(v=>Math.min(1,v*f));
-  const w=d(q[0],q[1]),h=d(q[0],q[3]),uv=[[0,0],[w,0],[w,h],[0,h]],o=[];
-  [0,1,2,0,2,3].forEach(i=>o.push(...q[i],...c,alpha==null?1:alpha,uv[i][0],uv[i][1],w,h,border));
+// 면 하나(세모나 네모). 테두리 굵기 bw, thin 번째 변은 가늘게(접은 자국)
+function face(q,col,bw,thin){
+  const n=cross([0,1,2].map(i=>q[1][i]-q[0][i]),[0,1,2].map(i=>q[2][i]-q[0][i])),L=Math.hypot(...n)||1;
+  const f=0.80+0.20*Math.abs(n[2]/L)+0.10*Math.abs(n[1]/L),c=hex(col).map(v=>Math.min(1,v*f));
+  const dist=p=>{const o=[9,9,9,9];q.forEach((a,i)=>{const b=q[(i+1)%q.length],ab=[0,1,2].map(k=>b[k]-a[k]),ap=[0,1,2].map(k=>p[k]-a[k]);
+    o[i]=Math.hypot(...cross(ab,ap))/(Math.hypot(...ab)||1)*(i===thin?3.5:1)});return o};
+  const o=[];for(let i=1;i<q.length-1;i++)[0,i,i+1].forEach(k=>o.push(...q[k],...c,1,...dist(q[k]),bw));
   quads.push(o);
 }
 function flush(cam){
@@ -282,120 +310,73 @@ function flush(cam){
   quads=[];
 }
 
-/* ---------- 조각과 큐브 ---------- */
-const H=0.5,BW=0.026;
-function rect(m,x0,y0,x1,y1,z,col,bw,al){quad(m,[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],col,bw,al)}
-// 조각 하나: 바닥 1x1, 날개 두 장(±y). ang=PI 접힘, PI/2 세움
-function unit(m,col,ang){
-  const e=0.012;
-  rect(m,-H,-H,H,H,0,col,BW);rect(m,-H,-0.008,H,0.008,0.004,INK,0);
-  [1,-1].forEach(s=>{
-    const w=mul(mul(m,tr(0,s*(H-e),0.008)),rot('x',s*(ang-Math.PI))); // ang=PI면 안으로 누움
-    const a=s>0?-H:0,b=s>0?0:H;
-    rect(w,-H+e,a,H-e,b,0,col,BW);
-  });
+/* ---------- 매직큐브 입체 모양 ----------
+   아래판(빨강)과 윗판(노랑) 사이에 옆면 4장(빨강·노랑 번갈아). 옆면은 대각선으로 접혀
+   윗판을 90도 돌리면 납작한 딱지, 되돌리면 상자가 된다. o: 0 딱지 ~ 1 큐브 */
+const SETS=[['#FF5A5F','#FFD43B'],['#2EC27E','#3D8BFF'],['#FF6FB5','#FF9F1C']];
+const twist=o=>(1-o)*Math.PI/2,height=o=>Math.max(.05,Math.sqrt(Math.max(0,Math.cos(twist(o)))));
+function magic(o,z,phi,col,bw){
+  const r=Math.SQRT1_2,h=height(o),th=twist(o);bw=bw||.026;
+  const ring=(a,zz)=>[0,1,2,3].map(i=>{const t=a-Math.PI/4+i*Math.PI/2;return[r*Math.cos(t),r*Math.sin(t),zz]});
+  const B=ring(phi,z),T=ring(phi+th,z+h),mid=(q,zz)=>[0,0,zz],e=.004;
+  const up=(p,d)=>[p[0]*.995,p[1]*.995,p[2]+d];
+  face(B,col[0],bw);face(T,col[1],bw);
+  [1,3].forEach(i=>face([up(B[i],-e),up(B[(i+1)%4],-e),[0,0,z-e]],col[1],bw*.8));
+  [0,2].forEach(i=>face([up(T[i],e),up(T[(i+1)%4],e),[0,0,z+h+e]],col[0],bw*.8));
+  for(let i=0;i<4;i++){const j=(i+1)%4,c=col[i%2];
+    face([B[i],B[j],T[j]],c,bw,2);face([B[i],T[j],T[i]],c,bw,0)}
+  return h;
 }
-// 바깥 방향 n, 날개 방향 f 인 조각의 자리
-const FACES=[
- {k:'bottom',n:[0,0,-1],f:[1,0,0]},{k:'left',n:[-1,0,0],f:[0,1,0]},{k:'right',n:[1,0,0],f:[0,1,0]},
- {k:'back',n:[0,1,0],f:[0,0,1]},{k:'front',n:[0,-1,0],f:[0,0,1]},{k:'top',n:[0,0,1],f:[1,0,0]}];
-function place(F,off){const z=F.n.map(v=>-v),y=F.f,x=cross(y,z),t=F.n.map(v=>v*(H+off));
-  return[x[0],y[0],z[0],t[0], x[1],y[1],z[1],t[1], x[2],y[2],z[2],t[2]]}
-function cube(m,k){const h=(k||0.988)*H;
-  FACES.forEach(F=>{const y=F.f,x=cross(y,F.n),P=(a,b)=>[0,1,2].map(i=>F.n[i]*h+x[i]*a*h+y[i]*b*h);
-    quad(m,[P(-1,-1),P(1,-1),P(1,1),P(-1,1)],COL[F.k],BW*1.25)});
+const CAM={yaw:-.5,pitch:.62};
+function tower(o,n,spin,gap){ // n개 쌓기, o[i]는 펴진 정도
+  let z=0,a=spin;const hs=o.map(height),H=hs.reduce((x,y)=>x+y,0);z=-H/2;
+  o.forEach((v,i)=>{if(!gap||gap[i]!=null)magic(v,z+(gap?gap[i]:0),a,SETS[i%3]);z+=hs[i]+(n>1?.012:0);a+=twist(v)});
 }
-
-/* ---------- 매직큐브: 큐브 8개 (앞줄 0~3, 뒷줄 4~7) ---------- */
-const START=[0,1,2,3,4,5,6,7].map(i=>tr(i%4+H,(i>3?1:0)+H,H));
-// 테이프: [큐브a, 큐브b, 면(위 z / 옆 y), 자리]
-const TAPES=[
- {n:0,a:0,b:4,p:[0.5,1,1],u:'y',v:'x',nz:[0,0,1]},{n:0,a:3,b:7,p:[3.5,1,1],u:'y',v:'x',nz:[0,0,1]},
- {n:1,a:1,b:2,p:[2,0.5,1],u:'x',v:'y',nz:[0,0,1]},{n:1,a:5,b:6,p:[2,1.5,1],u:'x',v:'y',nz:[0,0,1]},
- {n:2,a:0,b:1,p:[1,0,0.5],u:'x',v:'z',nz:[0,-1,0]},{n:2,a:2,b:3,p:[3,0,0.5],u:'x',v:'z',nz:[0,-1,0]},
- {n:3,a:4,b:5,p:[1,2,0.5],u:'x',v:'z',nz:[0,1,0]},{n:3,a:6,b:7,p:[3,2,0.5],u:'x',v:'z',nz:[0,1,0]}];
-const AX={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
-const inv0=START.map(m=>tr(-m[3],-m[7],-m[11]));
-function tape(T,ms,grow,alpha,lift){ // ms: 큐브 8개의 지금 자리
-  const u=AX[T.u],v=AX[T.v],len=0.34*grow,wd=0.36;
-  [[T.a,-1],[T.b,1]].forEach(([i,s])=>{
-    const m=mul(ms[i],inv0[i]);
-    const P=(a,b)=>[0,1,2].map(j=>T.p[j]+u[j]*a+v[j]*b+T.nz[j]*(0.004+(lift||0)));
-    quad(m,[P(0,-wd),P(s*len,-wd),P(s*len,wd),P(0,wd)],'#FFFFFF',alpha<1?0:0.02,alpha);
-  });
-}
-// 움직임 6가지: 무리, 축, 축이 지나는 점. 여섯 번이면 처음 모양과 같아져 끝없이 이어진다
-const MOVES=[
- [{g:[4,5,6,7],ax:'x',p:[0,1,1]}],
- [{g:[0,4],ax:'z',p:[1,0,0]},{g:[3,7],ax:'z',p:[3,0,0]}],
- [{g:[4,5,6,7],ax:'x',p:[0,-1,1]}],
- [{g:[2,3,6,7],ax:'y',p:[2,0,1]}],
- [{g:[1,2],ax:'z',p:[1,0,0]},{g:[5,6],ax:'z',p:[1,-2,0]}],
- [{g:[2,3,6,7],ax:'y',p:[0,0,1]}]];
-const cen=ms=>{const c=[0,0,0];ms.forEach(m=>{c[0]+=m[3]/ms.length;c[1]+=m[7]/ms.length;c[2]+=m[11]/ms.length});return c};
-function moveAt(ms,k,t){ // k번째 움직임을 t만큼
-  const odd=Math.floor(k/6)%2===1,out=ms.slice(),all=MOVES[k%6].flatMap(G=>G.g),rest=cen(ms.filter((m,i)=>!all.includes(i)));
-  MOVES[k%6].forEach(G=>{
-    const p=odd?[2-G.p[0],-G.p[1],G.p[2]]:G.p,c=cen(G.g.map(i=>ms[i]));
-    const far=s=>{const q=app(rotAt(G.ax,p,s*Math.PI/2),c);return Math.hypot(q[0]-rest[0],q[1]-rest[1],q[2]-rest[2])};
-    const s=far(1)>far(-1)?1:-1,R=rotAt(G.ax,p,s*Math.PI*t);
-    G.g.forEach(i=>out[i]=mul(R,ms[i]));
-  });
-  return out;
-}
-const STATES=[START];for(let k=0;k<12;k++)STATES.push(moveAt(STATES[k],k,1).map(m=>m.map(v=>Math.round(v*2)/2)));
-function magic(ms,k){ms.forEach(m=>cube(m));TAPES.forEach(T=>tape(T,ms,1,0.45))}
-
-/* ---------- 장면 ---------- */
-const CAM={yaw:-0.5,pitch:0.62};
-const pop=q=>q<=0?0.001:q>=1?1:1+2.2*Math.pow(q-1,3)+1.2*Math.pow(q-1,2);
-function stars(ms){ // 완성 축하 별
-  svg.innerHTML='';svg.setAttribute('viewBox','-100 -100 200 200');
-  for(let j=0;j<8;j++){const a=j/8*Math.PI*2+ms/2500,q=clamp01((ms-200-j*90)/500);if(q<=0)continue;
-    const w=1+0.05*Math.sin(ms/300+j),x=Math.cos(a)*92*w,y=Math.sin(a)*74*w+6,z=9*q;
-    el('path',{d:`M${x} ${y-z} L${x+z*.3} ${y-z*.3} L${x+z} ${y} L${x+z*.3} ${y+z*.3} L${x} ${y+z} L${x-z*.3} ${y+z*.3} L${x-z} ${y} L${x-z*.3} ${y-z*.3}Z`,fill:'#FFD43B',stroke:INK,'stroke-width':2.5,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},svg)}
-}
-const SCENES={
-  wings(st,ms){const t=ease(clamp01((ms-900)/1500)),c=ease(clamp01(ms/1500));
-    unit(ID,COL.bottom,mix(Math.PI,Math.PI/2,t));
-    return{c:[0,0,mix(0,.15,c)],r:mix(.86,1.05,c),yaw:mix(0,CAM.yaw,c),pitch:mix(Math.PI/2,CAM.pitch,c)}},
-  unitDone(st,ms){const k=1+.2*Math.sin(clamp01(ms/700)*Math.PI);unit(mul(rot('z',Math.sin(ms/900)*.35),scl(k)),COL.bottom,Math.PI/2);stars(ms);return{c:[0,0,.15],r:1.15,full:1,...CAM}},
-  six(st,ms){FACES.forEach((F,i)=>{const q=pop((ms-250-i*260)/420);unit(mul(tr((i%3-1)*1.5,i<3?.85:-.85,0),scl(q)),COL[F.k],Math.PI/2)});return{c:[0,0,.1],r:2.45,yaw:-.25,pitch:.85}},
-  assemble(st,ms){
-    FACES.forEach((F,i)=>{if(i>st.n)return;let off=0,al=1;if(i===st.n)off=1.25*(1-ease(clamp01((ms-700)/1400)));
-      if(i===st.n&&i===0)off=0,al=pop((ms-200)/600);
-      const m=place(F,i===0&&al<1?0:off);unit(i===0&&al<1?mul(m,scl(al)):m,COL[F.k],Math.PI/2)});
-    return{c:[0,0,.12],r:1.2,yaw:-.45,pitch:.72}},
-  cubeDone(st,ms){const k=1+.2*Math.sin(clamp01(ms/700)*Math.PI);cube(mul(rot('z',ms/1400),scl(k)),1);stars(ms);return{c:[0,0,0],r:1.25,full:1,...CAM}},
-  eight(st,ms){for(let i=0;i<8;i++)cube(mul(tr((i%4-1.5)*1.6,(i>3?.8:-.8),0),scl(pop((ms-200-i*200)/420))));return{c:[0,0,0],r:3.4,yaw:-.2,pitch:.75}},
-  gather(st,ms){const t=ease(clamp01((ms-500)/1300));for(let i=0;i<8;i++)cube(tr(mix(1.6,1,t)*(i%4-1.5),mix(1.6,1,t)*(i>3?.5:-.5),0));return{c:[0,0,0],r:mix(3.4,2.35,t),yaw:mix(-.2,-.35,t),pitch:.75}},
-  tape(st,ms){
-    const turn=ease(clamp01(ms/900)),g=clamp01((ms-(st.n===3?1000:500))/600);
-    START.forEach(m=>cube(m));
-    TAPES.forEach((T,j)=>{if(T.n>st.n)return;const q=T.n<st.n?1:ease(clamp01((ms-(st.n===3?1100:600)-(j%2)*700)/600));if(q>0)tape(T,START,Math.max(.05,q),1,(1-q)*.35)});
-    const side=st.n>=2;
-    return{c:[2,1,.5],r:2.35,yaw:st.n===3?mix(-.35,Math.PI-.35,turn):-.35,pitch:side?mix(st.n===2?.95:.5,.5,turn):mix(.75,.95,turn)}},
-  magicDone(st,ms){const t=ease(clamp01(ms/900));magic(START);stars(ms);return{c:[2,1,.5],r:2.6,full:1,yaw:mix(Math.PI-.35,Math.PI*2-.4,t),pitch:.65}},
-  move(st,ms){return play(st.n+ease(clamp01((ms-600)/1700)))}
+const S3={
+  open(ms){const o=ease(clamp01((ms-700)/1800));tower([o],1,-twist(o)/2);return{c:[0,0,0],r:1.18,...CAM}},
+  close(ms){const o=1-ease(clamp01((ms-700)/1800));tower([o],1,-twist(o)/2);return{c:[0,0,0],r:1.18,...CAM}},
+  many(ms){ // 하나는 천천히, 하나는 빠르게 붙이고 바로 펼치기
+    const gap=[0,1.5*(1-ease(clamp01((ms-500)/1000))),ms<1400?9:1.5*(1-ease(clamp01((ms-1500)/450)))],t=ease(clamp01((ms-2200)/1500));
+    const o=[0,1,2].map(i=>ease(clamp01((ms-2200-i*250)/1100)));if(ms<1400)gap[2]=null;
+    tower(o,3,0,gap);return{c:[0,0,mix(.45,0,t)],r:mix(1.4,2.2,t),yaw:-.5,pitch:mix(.62,.42,t)}}
 };
-function play(v){ // v번째 움직임까지 한 모습
-  const k=Math.floor(v)%12,t=v-Math.floor(v),ms=t?moveAt(STATES[k],k,t):STATES[k],a=cen(STATES[k]),b=cen(STATES[k+1]);
-  magic(ms);
-  return{c:a.map((x,i)=>mix(x,b[i],t)),r:2.8,yaw:-.45,pitch:.68};
-}
-function heroRun(host,cam){ // 첫 화면과 끝 화면: 저절로 계속 뒤집히는 매직큐브
-  host.appendChild(cv);cancelAnimationFrame(raf);const s=performance.now();
-  const run=now=>{const p=Math.max(0,now-s)/1900,k=Math.floor(p);flush(play((k+ease(clamp01((p-k)*1.45-.3)))%12));raf=requestAnimationFrame(run)};
+function heroRun(host){ // 첫 화면과 끝 화면: 딱지와 큐브로 계속 변신
+  host.appendChild(cv);cv.style.display='block';cancelAnimationFrame(raf);const s=performance.now(),many=host.id==='heroB';
+  const run=now=>{const p=(Math.max(0,now-s)/4200)%1,o=p<.5?ease(clamp01((p-.08)/.3)):1-ease(clamp01((p-.58)/.3));
+    if(many){tower([o,o,o],3,0);flush({c:[0,0,0],r:2.2,yaw:-.5,pitch:.42})}else{tower([o],1,-twist(o)/2);flush({c:[0,0,0],r:1.2,...CAM})}raf=requestAnimationFrame(run)};
   raf=requestAnimationFrame(run);
 }
+
+/* ---------- 두 조각이 함께 나오는 장면 ---------- */
+const glow=()=>el('g',{style:'filter:drop-shadow(0 6px 0 rgba(59,33,80,.22))'},svg);
+const S2={
+  rest(st,ms){const T=780,k=Math.floor(Math.max(0,ms-300)/T);
+    if(k>=REST.length){drawFaces(glow(),all);return}
+    const g=glow(),t=clamp01((Math.max(0,ms-300)-k*T)/(T-130)),x=REST[k];if(t>=1){drawFaces(g,x.post);return}
+    const fr=frameFaces(x,t,st.vb);drawFaces(g,fr.under);drawFaces(g,fr.moving)},
+  second(st,ms){const g=glow(),k=Math.min(HISTORY.length-1,Math.floor(clamp01((ms-500)/4200)*HISTORY.length));
+    drawFaces(g,shift(HISTORY[HISTORY.length-1],-125,0));drawFaces(g,shift(HISTORY[k].map(f=>({...f,u:'y'})),125,0))},
+  place(st,ms){const g=glow();drawFaces(g,red);const t=clamp01((ms-700)/1300),m=ease(clamp01((ms-2100)/900)),dy=-115*(1-m);
+    const fr=frameFaces({op:{t:'flip'},pre:YFRONT},t,st.vb);drawFaces(g,shift(fr.moving,0,dy));
+    if(t<=0)guide(svg,{op:{t:'flip'},pre:shift(YFRONT,0,-115)},[0,0,120,120],clamp01(ms/300))},
+  tuck(st,ms){
+    const R=st.side>0,vb=st.vb,ps=persp(vb),g=glow(),lift=2.3*(ease(clamp01((ms-900)/900))-ease(clamp01((ms-3100)/900))),arm=Math.PI*ease(clamp01((ms-1800)/1200));
+    const liftKeys=R?['FR','B']:['FL','RR','B'],still=R?['Rb','RL','FL']:['Rb','FR'],me=R?'RR':'RL';
+    drawFaces(g,part(st.pre,...still));
+    const a=st.op,{n,c}=foldLine(a.P,a.Q);
+    drawFaces(g,turnFaces(part(st.pre,me),n,c,arm,ps));
+    const L=turnFaces(part(st.pre,...liftKeys),[R?1:-1,0],R?75:-125,lift,ps);drawFaces(g,L);
+    if(lift<.02&&ms<1000)guide(svg,st,vb,clamp01(ms/300))}
+};
 
 /* ---------- 화면 진행 ---------- */
 const $=s=>document.querySelector(s);
 const svg=$('#svg');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
 let cur=0,raf=0,vbNow=null,t0=0;
 function stepVB(st){
-  const b=bbox(st.pre.concat(st.post)),w=b[2]-b[0],h=b[3]-b[1],pad=Math.max(w,h)*0.16;
-  return[b[0]-pad,b[1]-pad,w+2*pad,h+2*pad];
+  if(st.vb)return st.vb;
+  const b=bbox(st.pre.concat(st.post)),w=b[2]-b[0],h=b[3]-b[1],m=Math.max(w,h),pad=m*(st.done?.5:.16),ex=st.op&&st.op.t==='flip'?m*.28:0;
+  return[b[0]-pad,b[1]-pad,w+2*pad,h+2*pad+ex];
 }
 function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===id))}
 function goIntro(){show('intro');heroRun($('#heroA'))}
@@ -414,29 +395,34 @@ function goStep(i){
   let target,from;
   if(!is3){const pv=STEPS[i-1];target=stepVB(st);from=vbNow&&pv?vbNow.slice():target.slice()}else vbNow=null;
   cancelAnimationFrame(raf);t0=performance.now();
-  const len=st.op&&st.op.crease?4500:3500;
+  const len=st.scene==='second'?5200:st.scene==='many'?4000:st.kind==='scene'||(st.op&&st.op.crease)?4500:3500;
   const run=now=>{
     const ms=Math.max(0,now-t0);
-    if(is3)flush(SCENES[st.scene](st,ms));
+    if(is3)flush(S3[st.scene](ms));
     else{const vt=ease(clamp01(ms/550));vbNow=from.map((v,k)=>v+(target[k]-v)*vt);render(st,ms,vbNow)}
     if(ms>=len)$('#nextBtn').classList.add('pulse');
     if(ms<len||st.done)raf=requestAnimationFrame(run);
   };
   raf=requestAnimationFrame(run);
 }
-function creaseLines(g,list){list.forEach(c=>el('line',{x1:c[0][0],y1:c[0][1],x2:c[1][0],y2:c[1][1],stroke:INK,'stroke-width':2,opacity:.45,'vector-effect':'non-scaling-stroke'},g))}
 // 시간: 0~1.2초 접는 선·화살표 보이기 → 접기 (접었다 펴기는 다시 펴기까지)
 function render(st,ms,vb){
   svg.innerHTML='';svg.setAttribute('viewBox',vb.map(v=>v.toFixed(2)).join(' '));
-  const g=el('g',{style:'filter:drop-shadow(0 6px 0 rgba(59,33,80,.22))'},svg),cr=st.op.crease;
+  if(st.kind==='scene'){S2[st.scene](st,ms);return}
+  const g=glow();
+  if(st.kind==='done'){
+    const b=bbox(st.post),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,w=b[2]-b[0],h=b[3]-b[1],m=Math.max(w,h),k=1+.2*Math.sin(clamp01(ms/700)*Math.PI);
+    drawFaces(el('g',{transform:`translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})`},g),st.post);
+    for(let j=0;j<8;j++){const a=j/8*Math.PI*2+ms/2500,q=clamp01((ms-200-j*90)/500),v=1+.06*Math.sin(ms/300+j),x=cx+Math.cos(a)*(w*.5+m*.24)*v,y=cy+Math.sin(a)*(h*.5+m*.2)*v,z=m*.06*q;if(q<=0)continue;
+      el('path',{d:`M${x} ${y-z} L${x+z*.3} ${y-z*.3} L${x+z} ${y} L${x+z*.3} ${y+z*.3} L${x} ${y+z} L${x-z*.3} ${y+z*.3} L${x-z} ${y} L${x-z*.3} ${y-z*.3}Z`,fill:'#FFD43B',stroke:INK,'stroke-width':2.5,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},svg)}
+    return}
   let ft=clamp01((ms-1200)/1400);
-  const back=cr&&ms>2900;if(back)ft=1-clamp01((ms-2900)/1300);
-  if(ft<=0){drawFaces(g,back?st.post:st.pre,PAPER);creaseLines(g,back?st.creases.concat([cr]):st.creases);if(!back)guide(svg,st,vb,clamp01(ms/300));return}
-  if(ft>=1&&!cr){drawFaces(g,st.post,PAPER);creaseLines(g,st.creases.filter(c=>c[0][1]===c[1][1]));return}
+  const back=st.op.crease&&ms>2900;if(back)ft=1-clamp01((ms-2900)/1300);
+  if(ft<=0){drawFaces(g,back?st.post:st.pre);if(!back)guide(svg,st,vb,clamp01(ms/300));return}
+  if(ft>=1&&!st.op.crease){drawFaces(g,st.post);return}
   const fr=frameFaces(st,Math.min(ft,.9999),vb);
-  drawFaces(g,fr.under,PAPER);creaseLines(g,st.creases);
-  drawFaces(g,fr.moving,PAPER);
-  if(fr.shade>0.02)fr.moving.forEach(f=>el('polygon',{points:pstr(f.p),fill:INK,opacity:(0.16*fr.shade).toFixed(3)},g));
+  drawFaces(g,fr.under);drawFaces(g,fr.moving);
+  if(fr.shade>0.02)fr.moving.forEach(f=>el('polygon',{points:pstr(f.p),fill:INK,opacity:(0.12*fr.shade).toFixed(3)},g));
   if(ft<0.5&&!back)guide(svg,st,vb,1-ft*2);
 }
 $('#startBtn').onclick=()=>{vbNow=null;goStep(0)};
@@ -446,7 +432,7 @@ $('#prevBtn').onclick=()=>goStep(cur-1);
 $('#againBtn').onclick=()=>goStep(cur);
 $('#stage').addEventListener('click',()=>goStep(cur+1));
 document.addEventListener('keydown',e=>{if(!$('#step').classList.contains('on'))return;if(e.key==='ArrowRight'||e.key===' ')goStep(cur+1);if(e.key==='ArrowLeft')goStep(cur-1)});
-window.addEventListener('resize',()=>{if($('#step').classList.contains('on')&&STEPS[cur].kind==='3d')flush(SCENES[STEPS[cur].scene](STEPS[cur],Math.max(0,performance.now()-t0)))});
+window.addEventListener('resize',()=>{if($('#step').classList.contains('on')&&STEPS[cur].kind==='3d')flush(S3[STEPS[cur].scene](Math.max(0,performance.now()-t0)))});
 goIntro();
 </script>
 <!-- 우리 반 놀이판으로 돌아가기 -->
