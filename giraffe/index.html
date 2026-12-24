@@ -220,7 +220,7 @@ class Scene{
     if(this.el.classList.contains('done')){this.empty();hint()}else this.draw()}
   finish(){this.col=null;this.full(true);this.k==='a'?yay():oops();hint()}
   draw(){this.stop();this.el.classList.remove('done','pop');hint();this.clear();let tip=null;
-    const f=s=>s.fast?.5:1,tot=this.all.reduce((a,s)=>a+s.pts.length*f(s),0),T=8000,t0=performance.now();let used=0;scratch(true);
+    const f=s=>s.fast?.5:1,tot=this.all.reduce((a,s)=>a+s.pts.length*f(s),0),T=8000,t0=performance.now();let used=0;if(page!==2)scratch(true);
     const step=now=>{const want=Math.min(1,(now-t0)/T)*tot;
       while(this.si<this.all.length&&used<want){const s=this.all[this.si],u=f(s),n=Math.min(s.pts.length,this.sj+Math.max(1,Math.ceil((want-used)/u)));this.put(this.si,this.sj,n);used+=(n-this.sj)*u;this.sj=n;this.col=s.c;tip=s.pts[n-1];if(n>=s.pts.length){used+=u;this.si++;this.sj=1}}
       if(tip)this.follow(tip,.6);this.still();
@@ -234,16 +234,24 @@ function scratch(on){if(sc){try{sc.stop()}catch(e){}sc=null}if(!on||!audio())ret
   sc=ac.createBufferSource();sc.buffer=b;sc.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;const g=ac.createGain();g.gain.value=.09;sc.connect(f).connect(g).connect(ac.destination);sc.start()}
 function tone(f0,f1,t,d,type='triangle'){if(!audio())return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f0,s);o.frequency.exponentialRampToValueAtTime(f1,s+d);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.22,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d+.05)}
 const yay=()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,i*.11,.3)),oops=()=>{tone(420,300,0,.28);tone(300,150,.26,.5)};
-// 읽어 주기: 목소리가 없는 기기에서도 줄은 차례로 켜져요
-let tok=0,tm=0,cur=null;
+// 읽어 주기: 여러 줄을 한 번에 이어서 읽음(줄마다 끊으면 줄 앞부분이 잘림). 목소리가 없는 기기에서도 줄은 차례로 켜져요
+let tok=0,tms=[],cur=null,awake=null,sleepT=0;
 function light(i){$$('.ln').forEach(l=>l.classList.toggle('on',+l.dataset.i===i));if(page===2&&i>=0){const h=$('#both .ln.on').closest('.half'),b=$('#both');if(b.scrollHeight>b.clientHeight+4)b.scrollTo({top:h.offsetTop-b.firstElementChild.offsetTop,behavior:'smooth'})}}
-function hush(){tok++;clearTimeout(tm);try{speechSynthesis.cancel()}catch(e){}light(-1)}
-function speak(list,rate){hush();const my=tok;let j=0;
-  const go=()=>{if(my!==tok)return;if(j>=list.length){light(-1);return}
-    const i=list[j++];light(i);let ok=false,moved=false;const next=()=>{if(moved||my!==tok)return;moved=true;clearTimeout(tm);tm=setTimeout(go,rate<.8?350:60)};
-    const dur=2300/rate;
-    try{const u=cur=new SpeechSynthesisUtterance(LINES[i]);u.lang='ko-KR';u.rate=rate;const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;u.onstart=()=>{ok=true;if(my===tok){clearTimeout(tm);tm=setTimeout(next,dur*3)}};u.onend=next;u.onerror=()=>{if(ok)next()};speechSynthesis.speak(u)}catch(e){}
-    tm=setTimeout(next,dur)};go()}
+function later(f,t){tms.push(setTimeout(f,t))}
+function hush(){tok++;tms.forEach(clearTimeout);tms=[];try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}light(-1);clearTimeout(sleepT);sleepT=setTimeout(rest,4000)}
+// 스피커 깨우기: 들리지 않을 만큼 작은 소리를 먼저 틀어 두어 첫소리가 잘리지 않게
+function wake(){if(!audio())return;clearTimeout(sleepT);if(awake)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=60;g.gain.value=.0015;o.connect(g).connect(ac.destination);o.start();awake=o}
+function rest(){if(awake){try{awake.stop()}catch(e){}awake=null}}
+function speak(list,rate){const warm=!!awake;hush();wake();const my=tok,ok=()=>my===tok;light(list[0]);
+  const start=[];let text='';list.forEach((i,n)=>{start.push(text.length);text+=LINES[i]+(n<list.length-1?', ':'.')});
+  const dur=2300/rate;let bound=false,begun=false;
+  const plan=()=>{list.forEach((i,n)=>n&&later(()=>{if(ok()&&!bound)light(i)},dur*n))},end=()=>{if(ok())hush()};
+  later(()=>{if(!ok())return;
+    try{const u=cur=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=rate;const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;
+      u.onstart=()=>{if(!ok()||begun)return;begun=true;tms.forEach(clearTimeout);tms=[];plan();later(end,dur*list.length*3)};
+      u.onboundary=e=>{if(!ok())return;if(e.charIndex>0)bound=true;let n=0;while(n<start.length-1&&e.charIndex>=start[n+1])n++;if(bound)light(list[n])};
+      u.onend=end;speechSynthesis.speak(u)}catch(e){}
+    if(!begun)later(()=>{if(ok()&&!begun){plan();later(end,dur*list.length)}},1500)},warm?250:600)}
 // 화면 넘기기
 let page=0;const pages=$$('.page');
 function hint(){const s=S[page];$('#next').classList.toggle('hint',page<2&&s.el.classList.contains('done'))}
