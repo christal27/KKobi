@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEVELING</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#6ba4e4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#6ba4e4;color:#fff;font:16px/1.6 system-ui,"Noto Sans KR",sans-serif;display:grid;place-items:center;text-align:center;padding:20px}
+main{max-width:340px;width:100%}img{width:220px;max-width:70%;display:block;margin:0 auto 12px}
+button,a.b{display:block;width:100%;font:700 17px/1.4 inherit;font-family:inherit;font-size:17px;font-weight:700;border:0;border-radius:14px;padding:14px;margin-top:10px;text-decoration:none;cursor:pointer;background:#c8e052;color:#17324f}
+a.b{background:#ffffff;}p{margin:0 0 8px;color:#0d2742;font-weight:500}[hidden]{display:none!important}
+</style></head><body>
+<main id="setup" hidden><img src="icon-512.png" alt="TEVELING">
+<p id="msg"></p><button id="install" hidden>홈 화면에 깔기</button><button id="ext" hidden>크롬에서 열기</button><a class="b" id="open" hidden>달력 열기</a></main>
+<script>
+{
+// 달력 주소는 저장소에 두지 않는다. 설치 링크의 # 뒤 값을 이 휴대폰에만 저장해 쓴다.
+const $=i=>document.getElementById(i),ok=s=>/^[A-Za-z0-9]{15,40}$/.test(s||''),KEY='teveling-cal';
+let raw=location.hash.slice(1),go=raw.startsWith('go-'),id=go?raw.slice(3):raw,saved='';
+try{saved=localStorage.getItem(KEY)||''}catch{}
+const url=v=>'https://claude.ai/artifact/'+v;
+const app=matchMedia('(display-mode: standalone)').matches;
+if(ok(id)&&(go||app))location.replace(url(id));
+else if(!raw&&ok(saved))location.replace(url(saved));
+else{
+ $('setup').hidden=false;
+ if(!ok(id))$('msg').textContent='처음 받은 설치 링크로 다시 열어 주세요.';
+ else{
+  try{localStorage.setItem(KEY,id)}catch{}
+  $('open').href=url(id);$('open').hidden=false;
+  if(/KAKAOTALK/i.test(navigator.userAgent)){
+   $('msg').textContent='카톡 안에서는 깔 수 없어요. 아래 버튼으로 크롬에서 열어 주세요.';
+   $('ext').hidden=false;const here=location.href;$('ext').onclick=()=>location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(here);
+  }else{
+   // 설치 버튼이 없는 브라우저에서 만든 바로가기도 달력으로 바로 가게 한다
+   history.replaceState(null,'','#go-'+id);
+   $('msg').textContent='브라우저 메뉴(⋮)에서 ‘홈 화면에 추가’를 눌러 주세요.';
+   let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('install').hidden=false;$('msg').textContent='아래 버튼을 누르면 홈 화면에 아이콘이 생겨요.'});
+   $('install').onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;$('install').hidden=true};
+   addEventListener('appinstalled',()=>{$('install').hidden=true;$('msg').textContent='다 됐어요. 홈 화면에서 TEVELING을 눌러 보세요.'});
+  }
+ }
+}
+}
+</script></body></html>
