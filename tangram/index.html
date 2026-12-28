@@ -149,7 +149,7 @@ body.making #gem,body.whoOn #gem{display:none}
 <body>
 
 <section class="page" id="who">
-  <div class="top"><h1 class="pill">누구예요?</h1></div>
+  <div class="top"><button class="back" data-go="home" aria-label="뒤로"></button><h1 class="pill">누구예요?</h1></div>
   <div class="cards" id="whoList"></div>
 </section>
 
@@ -497,7 +497,7 @@ $('#doneMake').onclick=()=>{const used=pieces.filter(q=>q.placed);
   if(used.length<2){sNo();const b=$('#doneMake');b.classList.remove('wig');void b.offsetWidth;return}
   const xs=used.flatMap(q=>q.poly.map(v=>v[0])),ys=used.flatMap(q=>q.poly.map(v=>v[1])),mx=Math.min(...xs),my=Math.min(...ys);
   const r3=v=>Math.round(v*1e4)/1e4;
-  draft={id:'c'+Date.now().toString(36),name:'',by:PL.cur||'',s:used.map(q=>[q.t,q.poly.map(([x,y])=>[r3(x-mx),r3(y-my)])])};
+  draft={id:'c'+Date.now().toString(36),name:'',by:(PL.cur&&PL.cur!==GUEST)?PL.cur:'',s:used.map(q=>[q.t,q.poly.map(([x,y])=>[r3(x-mx),r3(y-my)])])};
   prep(draft);$('#namePrev').innerHTML=puzzleSVG(draft,'shadow');$('#nameIn').value='';$('#nameBox').classList.add('on');setTimeout(()=>$('#nameIn').focus(),50)};
 let draft=null;
 $('#nameNo').onclick=()=>{$('#nameBox').classList.remove('on');$('#nameIn').blur()};
@@ -533,13 +533,14 @@ $('#next').onclick=()=>{const n=curIdx+1;if(n<PUZ[curLv].length)startPuzzle(curL
 let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if($('#play').classList.contains('on')&&!busy)layout()},150)});
 
 /* ── 누구예요? ── */
+const GUEST='__guest';
 const AV=['#FF5A5F','#3D8BFF','#FF9F1C','#2EC27E','#FF6FB5','#22C3C3','#9B6BFF','#F2B705'];
 const avColor=n=>AV[[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%AV.length];
 function renderWho(){const box=$('#whoList');box.innerHTML='';
   PL.list.forEach(n=>{const b=document.createElement('button');b.className='who';b.innerHTML=`<i style="background:${avColor(n)}"></i><span></span>`;
     b.querySelector('i').textContent=[...n][0];b.querySelector('span').textContent=n;{const L=[...n].length;if(L>3)b.querySelector('span').style.fontSize=Math.max(.45,3/L)+'em'}
     let t=null,fired=false;const stop=()=>{clearTimeout(t);b.classList.remove('hold')};
-    b.addEventListener('pointerdown',()=>{fired=false;t=setTimeout(()=>{b.classList.add('hold');t=setTimeout(()=>{fired=true;stop();PL.list=PL.list.filter(x=>x!==n);delete PL.data[n];if(PL.cur===n)PL.cur=null;store();renderWho()},1300)},700)});
+    b.addEventListener('pointerdown',()=>{fired=false;t=setTimeout(()=>{b.classList.add('hold');t=setTimeout(()=>{fired=true;stop();PL.list=PL.list.filter(x=>x!==n);delete PL.data[n];if(PL.cur===n)usePlayer(GUEST);store();renderWho()},1300)},700)});
     ['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,stop));b.addEventListener('contextmenu',e=>e.preventDefault());
     b.onclick=()=>{if(fired)return;usePlayer(n);renderGem();show('home')};box.appendChild(b)});
   const a=document.createElement('button');a.className='who add';a.setAttribute('aria-label','이름 쓰기');a.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#3B2150" stroke-width="2.4"/><path d="M12 7v10M7 12h10" stroke="#3B2150" stroke-width="2.8" stroke-linecap="round"/></svg>';
@@ -549,13 +550,13 @@ $('#whoOk').onclick=()=>{let n=$('#whoIn').value.trim();if(!n){let i=PL.list.len
   if(!PL.list.includes(n))PL.list.push(n);$('#whoBox').classList.remove('on');$('#whoIn').blur();usePlayer(n);renderGem();show('home')};
 $('#whoIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#whoOk').click()});
 $('#me').onclick=()=>show('who');
-function renderMe(){$('#me').textContent=PL.cur||''}
+function renderMe(){$('#me').textContent=(!PL.cur||PL.cur===GUEST)?'누구예요?':PL.cur}
 // 새로 시작: 1.5초 길게 누르면 이 이름의 보석과 푼 기록을 지워요
 {const r=$('#fresh');let t=null;const stop=()=>{clearTimeout(t);r.classList.remove('hold')};
  r.addEventListener('pointerdown',e=>{e.preventDefault();r.classList.add('hold');t=setTimeout(()=>{stop();save.gems=0;save.done={};store();renderGem(true);renderHome();sNo()},1500)});
  ['pointerup','pointerleave','pointercancel'].forEach(n=>r.addEventListener(n,stop));r.addEventListener('contextmenu',e=>e.preventDefault())}
-// 열 때마다 이름부터 골라요
-show('who');renderGem();
+// 열면 바로 메뉴로. 이름을 안 고르면 '함께' 기록에 쌓여요
+usePlayer(GUEST);show('home');renderGem();
 </script>
 <!-- 우리 반 놀이판으로 돌아가기 -->
 <style>#uribanHome{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top,0px));z-index:2147483000;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#FFE680,#FFB800 75%);border:4px solid #3B2150;box-shadow:inset 0 -5px 0 rgba(0,0,0,.16),0 5px 0 #3B2150;text-decoration:none;-webkit-tap-highlight-color:transparent}
