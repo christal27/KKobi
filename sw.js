@@ -2,7 +2,7 @@
    교실 앱 폴더만 다루고, 꼬비 게임 등 다른 파일은 건드리지 않아요.
    인터넷이 2.5초 안에 답하면 항상 최신 파일을 쓰고, 늦거나 끊기면 저장해 둔 파일을 보여줘요. */
 const CACHE='uriban-v1';
-const APPS=['play','speak','winter','dokkaebi','paint','curling','snowman','tangram','magicblock','magiccube','schools','giraffe'];
+const APPS=['play','speak','winter','paint','curling','snowman','tangram','magicblock','magiccube','schools','giraffe'];
 const BASE=new URL('./',self.location).pathname; // /KKobi/
 const mine=u=>{if(u.origin!==self.location.origin||!u.pathname.startsWith(BASE))return false;const seg=u.pathname.slice(BASE.length).split('/')[0];return APPS.includes(seg)};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll([BASE+'play/',BASE+'play/manifest.webmanifest',BASE+'play/icon-192.png'])).catch(()=>{}).then(()=>self.skipWaiting()))});
