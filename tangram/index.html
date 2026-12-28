@@ -104,6 +104,17 @@ h2{margin:0;font-size:clamp(28px,5vmin,54px);padding:.04em .8em;line-height:1.2}
 #whoList{grid-template-columns:repeat(auto-fill,minmax(clamp(200px,28vmin,300px),1fr))}
 #whoBox{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4vmin;background:rgba(59,33,80,.55)}
 #whoBox.on{display:flex}
+/* 만든 문제 지우기 */
+#delMine{display:none;flex:none;width:clamp(52px,8vmin,72px);height:clamp(52px,8vmin,72px);border-radius:50%;border:5px solid var(--ink);padding:0;place-items:center;background:radial-gradient(circle at 50% 28%,#fff,#FFD6DE 85%);box-shadow:inset 0 -5px 0 rgba(0,0,0,.1),0 5px 0 var(--ink)}
+#delMine svg{width:58%;height:58%}
+#delMine:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+body.mine #delMine{display:grid}
+body.making #delMine{display:none}
+#delBox{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4vmin;background:rgba(59,33,80,.55)}
+#delBox.on{display:flex}
+#delBox .prev{width:min(40vmin,340px);aspect-ratio:1;background:#fff;border:5px solid var(--ink);border-radius:28px;box-shadow:0 7px 0 var(--ink);padding:5%}
+#delBox .prev svg{width:100%;height:100%;display:block}
+.cb.del{background:radial-gradient(circle at 50% 28%,#FFC2CE,#FF6B86 85%)}
 /* 만들기 */
 #doneMake{display:none;position:absolute;right:0;top:0;bottom:0;margin:auto 0;width:clamp(60px,9vmin,84px);height:clamp(60px,9vmin,84px);border-radius:50%;border:5px solid var(--ink);padding:0;
   background:radial-gradient(circle at 50% 28%,#C9F7D8,#5BD48A 85%);box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),0 5px 0 var(--ink)}
@@ -154,7 +165,7 @@ body.making #gem,body.whoOn #gem{display:none}
 </section>
 
 <section class="page" id="play">
-  <div class="top"><button class="back" id="playBack" aria-label="뒤로"></button><h2 class="pill" id="puzName"></h2><button id="doneMake" aria-label="다 만들었어요"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></button></div>
+  <div class="top"><button class="back" id="playBack" aria-label="뒤로"></button><h2 class="pill" id="puzName"></h2><button id="delMine" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button><button id="doneMake" aria-label="다 만들었어요"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></button></div>
   <div id="stage"><svg id="svg"></svg>
     <div id="win"><div class="bigGem" id="bigGem"></div>
       <div class="row"><button class="cb" id="again" aria-label="다시"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
@@ -172,6 +183,7 @@ body.making #gem,body.whoOn #gem{display:none}
 <button id="gem" aria-label="보석함"></button>
 <div id="whoBox"><input id="whoIn" class="nameIn" maxlength="8" placeholder="이름" autocomplete="off">
   <div class="row"><button class="cb" id="whoNo" aria-label="그만"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="cb go" id="whoOk" aria-label="저장"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></button></div></div>
+<div id="delBox"><div class="prev" id="delPrev"></div><div class="row"><button class="cb" id="delNo" aria-label="그만"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="cb del" id="delYes" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button></div></div>
 <div id="nameBox"><div class="prev" id="namePrev"></div><input id="nameIn" maxlength="12" placeholder="제목" autocomplete="off">
   <div class="row"><button class="cb" id="nameNo" aria-label="그만"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <button class="cb go" id="nameOk" aria-label="저장"><svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></button></div></div>
@@ -285,7 +297,7 @@ function slotsMarkup(pz,hint,f,sw){let o='';
 const ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="#3B2150" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>';
 document.querySelectorAll('.back').forEach(b=>b.innerHTML=ARROW);
 let curLv='e',curIdx=0,lastPage='home';
-function show(id){if(id!=='play'){making=false;document.body.classList.remove('making')}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===id));if(id!=='jar')lastPage=id;if(id==='home'){renderHome();renderMe()}if(id==='who')renderWho();document.body.classList.toggle('whoOn',id==='who');if(id==='pick')renderPick();if(id==='jar')renderJar()}
+function show(id){if(id!=='play')document.body.classList.remove('mine');if(id!=='play'){making=false;document.body.classList.remove('making')}document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===id));if(id!=='jar')lastPage=id;if(id==='home'){renderHome();renderMe()}if(id==='who')renderWho();document.body.classList.toggle('whoOn',id==='who');if(id==='pick')renderPick();if(id==='jar')renderJar()}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 $('#playBack').onclick=()=>show('pick');
 $('#jarBack').onclick=()=>{show(lastPage);if(lastPage==='play')layout()};
@@ -337,7 +349,7 @@ let pz=null,pieces=[],slots=[],geo=null,busy=false,making=false;
 function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 
-function startPuzzle(lv,i){making=false;document.body.classList.remove('making');curLv=lv;curIdx=i;pz=PUZ[lv][i];busy=false;$('#win').classList.remove('on');
+function startPuzzle(lv,i){making=false;document.body.classList.remove('making');document.body.classList.toggle('mine',lv==='c');curLv=lv;curIdx=i;pz=PUZ[lv][i];busy=false;$('#win').classList.remove('on');
   $('#puzName').textContent=pz.name;
   slots=pz.slots.map(s=>({...s,filled:false}));
   const need=LV[lv].all?SET.map(p=>p.id):slots.map(s=>s.pid);
@@ -478,6 +490,9 @@ function makeDrop(p){const c0=toU(p),[,,bw,bh]=pz.box;
     cands.sort((a,b)=>a.d-b.d);for(const q of cands)if(fitsFree(p,q.c)){lock(p,q.c,false);return true}}
   if(fitsFree(p,c0)){lock(p,c0,false);return true}
   return false}
+$('#delMine').onclick=()=>{if(curLv!=='c'||!pz)return;$('#delPrev').innerHTML=puzzleSVG(pz,'shadow');$('#delBox').classList.add('on')};
+$('#delNo').onclick=()=>$('#delBox').classList.remove('on');
+$('#delYes').onclick=()=>{const i=PUZ.c.indexOf(pz);if(i>=0)PUZ.c.splice(i,1);storeMine();$('#delBox').classList.remove('on');sNo();curLv='c';show('pick')};
 $('#doneMake').onclick=()=>{const used=pieces.filter(q=>q.placed);
   if(used.length<2){sNo();const b=$('#doneMake');b.classList.remove('wig');void b.offsetWidth;return}
   const xs=used.flatMap(q=>q.poly.map(v=>v[0])),ys=used.flatMap(q=>q.poly.map(v=>v[1])),mx=Math.min(...xs),my=Math.min(...ys);
